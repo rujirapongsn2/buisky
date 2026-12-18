@@ -14,21 +14,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dmg-asset-c3
+          ref: dmg-asset-ui-fix
           path: asset
           persist-credentials: false
       - name: Check the DMG
         run: |
-          echo "f330d9d4ccb329b55104c2e41d1b5664a6dc008c4b80962e18985fc0ea9ed0b2  asset/BuiSky-Mac-C3.dmg" | sha256sum -c
+          echo "36718fed0c1ae92324d34763544cd30cb4f9fdcf3425b3e9f49dafd6f67fb1b0  asset/BuiSky-Mac-ui-fix.dmg" | sha256sum -c
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          out=$(gh release create v0.1.1 asset/BuiSky-Mac-C3.dmg \
+          out=$(gh release create v0.1.2 asset/BuiSky-Mac-ui-fix.dmg \
             --repo "$GITHUB_REPOSITORY" \
-            --target 976817c94dc7b73c383816ba84bfaad7ce40ee12 \
-            --title "BuiSky v0.1.1" \
+            --target 70af631659d8b1cfca76c7dc9b2a019037190e18 \
+            --title "BuiSky v0.1.2" \
             --notes-file asset/release-notes.md \
             --latest 2>&1)
           rc=$?
@@ -37,6 +37,6 @@ jobs:
             echo "::error title=gh release create failed::$(echo "$out" | tr '\n' ' ')"
             exit $rc
           fi
-          gh release view v0.1.1 --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
+          gh release view v0.1.2 --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
 
-# Retry after pushing tag v0.1.1
+# Publish v0.1.2 with the Settings UI fix and the C3 icon
