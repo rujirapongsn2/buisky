@@ -1,0 +1,33 @@
+name: Publish BuiSky DMG release
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/publish-dmg.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dmg-asset
+          path: asset
+          persist-credentials: false
+      - name: Check the DMG
+        run: |
+          echo "9374af00a7c329f71f236a71305be83b1cad67b063d1639246906003bf2d9070  asset/BuiSky-Mac.dmg" | sha256sum -c
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0 asset/BuiSky-Mac.dmg \
+            --repo "$GITHUB_REPOSITORY" \
+            --target a4b8da432677903c03b5a54b0a7623a26f44fcb1 \
+            --title "BuiSky v0.1.0" \
+            --notes-file asset/release-notes.md \
+            --latest
+          gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
