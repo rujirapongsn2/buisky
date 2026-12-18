@@ -38,3 +38,5 @@ jobs:
             exit $rc
           fi
           gh release view v0.1.1 --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
+
+# Retry after pushing tag v0.1.1
