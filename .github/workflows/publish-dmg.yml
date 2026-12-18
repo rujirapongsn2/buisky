@@ -24,10 +24,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.1.1 asset/BuiSky-Mac-C3.dmg \
+          set +e
+          out=$(gh release create v0.1.1 asset/BuiSky-Mac-C3.dmg \
             --repo "$GITHUB_REPOSITORY" \
             --target 976817c94dc7b73c383816ba84bfaad7ce40ee12 \
             --title "BuiSky v0.1.1" \
             --notes-file asset/release-notes.md \
-            --latest
+            --latest 2>&1)
+          rc=$?
+          echo "$out"
+          if [ $rc -ne 0 ]; then
+            echo "::error title=gh release create failed::$(echo "$out" | tr '\n' ' ')"
+            exit $rc
+          fi
           gh release view v0.1.1 --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
