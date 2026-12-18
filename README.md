@@ -33,7 +33,7 @@ The demo was filmed in one take and at real speed on a Mac mini M1 with 8 GB. Th
 |---|---|---|---|
 | **The app** | in testing | in testing | not yet: it can't see or control anything there |
 | **The model by itself** | yes | yes | yes |
-| Download | build `BuiSky.app` from this repository (slim build, about 16 MB); the upstream full build is [Swooplet-Mac.dmg](https://github.com/kareem-g/swooplet/releases/latest/download/Swooplet-Mac.dmg) | upstream [two .deb files](https://github.com/kareem-g/swooplet/releases/latest) | [the model](https://huggingface.co/kareemgameel/Swooplet-Omni-2B#how-to-use-it) |
+| Download | [BuiSky-Mac-C3.dmg](https://github.com/rujirapongsn2/buisky/releases/download/v0.1.1/BuiSky-Mac-C3.dmg) from [release v0.1.1](https://github.com/rujirapongsn2/buisky/releases/tag/v0.1.1), or build `BuiSky.app` from this repository (slim build, about 16 MB); the upstream full build is [Swooplet-Mac.dmg](https://github.com/kareem-g/swooplet/releases/latest/download/Swooplet-Mac.dmg) | upstream [two .deb files](https://github.com/kareem-g/swooplet/releases/latest) | [the model](https://huggingface.co/kareemgameel/Swooplet-Omni-2B#how-to-use-it) |
 | How to install | [on a Mac](#install-on-a-mac) | [on Linux](#install-on-linux) | |
 | Tested on | M1 with 8 GB | Ubuntu 22.04, X11 | Windows Server 2025 (the model) |
 | Open the popup | Option+Space | Ctrl+Alt+Space | |
