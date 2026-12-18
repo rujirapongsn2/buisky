@@ -51,4 +51,4 @@ Region/language picks are remembered as a preference and reused.
 - Sequential-confirm fallback for >2 options is slow (30s timeout each);
   native `choose` pills fix that.
 - Not yet tested on the real machine/browser; unit + fake-host
-  integration tests only (`cargo test -p swooplet-brain`, 83 pass).
+  integration tests only (`cargo test -p buisky-brain`, 83 pass).

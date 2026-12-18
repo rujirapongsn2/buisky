@@ -19,5 +19,5 @@ debug = 0
 # the live words have to keep up also in a debug build
 [profile.dev.package.matrixmultiply]
 opt-level = 3
-[profile.dev.package.swooplet-brain]
+[profile.dev.package.buisky-brain]
 opt-level = 3

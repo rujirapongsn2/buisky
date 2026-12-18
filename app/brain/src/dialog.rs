@@ -124,7 +124,7 @@ pub fn norm(s: &str) -> String {
             'â' => 'a',
             'î' => 'i',
             'û' => 'u',
-            c if c.is_alphanumeric() => c,
+            c if (c.is_alphanumeric() || ('\u{0E00}'..='\u{0E7F}').contains(&c)) => c,
             _ => ' ',
         })
         .collect();
@@ -172,8 +172,9 @@ pub fn classify(label: &str) -> Class {
         "under 18", "go back", "close", "dismiss", "block", "dont allow",
         "لا", "خروج", "الغاء", "رفض", "ليس الان", "لا شكرا", "اغلاق", "حظر",
         "hayir", "cikis", "iptal", "reddet", "simdi degil", "kapat", "engelle",
+        "ไม่", "ไม่ใช่", "ไม่เอา", "ยกเลิก", "ปิด", "ปฏิเสธ", "ออก",
     ];
-    if NEG.iter().any(|n| { let n = norm(n); l == n || l.starts_with(&format!("{n} ")) }) {
+    if NEG.iter().any(|n| { let n = norm(n); l == n || l.starts_with(&format!("{n} ")) || (n.chars().any(|c| ('\u{0E00}'..='\u{0E7F}').contains(&c)) && l.starts_with(&n)) }) {
         return Class::Negative;
     }
     const AFF: &[&str] = &[
@@ -181,8 +182,9 @@ pub fn classify(label: &str) -> Class {
         "allow", "got it", "i understand", "let me in", "verify", "done", "save", "apply",
         "نعم", "دخول", "ادخل", "قبول", "موافق", "اوافق", "متابعه", "استمرار", "تاكيد", "حسنا", "تم",
         "evet", "giris", "kabul", "kabul et", "devam", "devam et", "onayla", "tamam", "anladim",
+        "ใช่", "ตกลง", "ยืนยัน", "อนุญาต", "ดำเนินการต่อ", "บันทึก", "โอเค",
     ];
-    if AFF.iter().any(|a| { let a = norm(a); l == a || l.starts_with(&format!("{a} ")) || l.contains(&format!(" {a} ")) }) {
+    if AFF.iter().any(|a| { let a = norm(a); l == a || l.starts_with(&format!("{a} ")) || l.contains(&format!(" {a} ")) || (a.chars().any(|c| ('\u{0E00}'..='\u{0E7F}').contains(&c)) && l.starts_with(&a)) }) {
         return Class::Affirmative;
     }
     Class::Neutral

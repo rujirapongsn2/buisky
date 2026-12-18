@@ -1,10 +1,16 @@
 <p align="center">
-  <img src="app/desktop/icons/icon.png" width="128" alt="Swooplet icon">
+  <img src="app/desktop/icons/icon.png" width="128" alt="BuiSky icon">
 </p>
-<h1 align="center">Swooplet</h1>
+<h1 align="center">BuiSky</h1>
 <p align="center">
-  Tell your computer what to do. Type it or say it, and Swooplet does it.<br>
-  One small AI model that sees, hears, clicks, types, scrolls, writes and draws. It runs on your own computer, without internet.
+  <em>Derived from <a href="https://github.com/kareem-g/swooplet">kareem-g/swooplet</a> (PolyForm Noncommercial License — see <code>LICENSE</code>).</em>
+</p>
+<p align="center">
+  Lightweight macOS desktop assistant supporting external OpenRouter / OpenAI-compatible Main Models, External Voice / ASR (OpenThai 2.1 ASR &amp; iApp), TypeSafe Jev (<code>/v1/systemone</code>) safety judging, LAN/Tailscale HTTP endpoints, and Thai language commands.
+</p>
+<p align="center">
+  Tell your computer what to do. Type it or say it, and BuiSky does it.<br>
+  It sees, clicks, types, scrolls, writes and draws. The slim Mac build uses external models: OpenRouter or any OpenAI-compatible Main Model, an external Voice / ASR service such as OpenThai 2.1 ASR, and optionally a TypeSafe-compatible Jev decision model.
 </p>
 
 <p align="center">
@@ -13,11 +19,11 @@
 </p>
 
 <p align="center">
-  <a href="docs/demo.mp4"><img src="docs/demo.gif" width="420" alt="Swooplet opens the calculator after a change of mind, moves its window while the person still talks, draws an arrow at the equals key, and does four steps from one sentence"></a><br>
+  <a href="docs/demo.mp4"><img src="docs/demo.gif" width="420" alt="BuiSky opens the calculator after a change of mind, moves its window while the person still talks, draws an arrow at the equals key, and does four steps from one sentence"></a><br>
   <b><a href="docs/demo.mp4">Watch the real demo</a></b> (75 seconds, with sound)
 </p>
 
-The demo was filmed in one take and at real speed on a Mac mini M1 with 8 GB. The commands are spoken by a computer voice and played straight into Swooplet.
+The demo was filmed in one take and at real speed on a Mac mini M1 with 8 GB. The commands are spoken by a computer voice and played straight into BuiSky.
 
 > **Status: early test version.** The model is finished and [free to download](https://huggingface.co/kareemgameel/Swooplet-Omni-2B). The app runs on Mac and Linux for testing, Windows comes next. See [Where it runs](#where-it-runs) and [What works today](#what-works-today).
 
@@ -27,7 +33,7 @@ The demo was filmed in one take and at real speed on a Mac mini M1 with 8 GB. Th
 |---|---|---|---|
 | **The app** | in testing | in testing | not yet: it can't see or control anything there |
 | **The model by itself** | yes | yes | yes |
-| Download | [**Swooplet-Mac.dmg**](https://github.com/kareem-g/swooplet/releases/latest/download/Swooplet-Mac.dmg) (1.4 GB) | [**two .deb files**](https://github.com/kareem-g/swooplet/releases/latest) (1.5 GB) | [the model](https://huggingface.co/kareemgameel/Swooplet-Omni-2B#how-to-use-it) |
+| Download | build `BuiSky.app` from this repository (slim build, about 16 MB); the upstream full build is [Swooplet-Mac.dmg](https://github.com/kareem-g/swooplet/releases/latest/download/Swooplet-Mac.dmg) | upstream [two .deb files](https://github.com/kareem-g/swooplet/releases/latest) | [the model](https://huggingface.co/kareemgameel/Swooplet-Omni-2B#how-to-use-it) |
 | How to install | [on a Mac](#install-on-a-mac) | [on Linux](#install-on-linux) | |
 | Tested on | M1 with 8 GB | Ubuntu 22.04, X11 | Windows Server 2025 (the model) |
 | Open the popup | Option+Space | Ctrl+Alt+Space | |
@@ -61,7 +67,7 @@ On Windows you can already use the model in your own programs. [Three steps on t
 | Send what you typed | **Enter** | **Enter** |
 | Stop it while it works | **Escape**, the stop button, or say "stop" | the same |
 | Answer "Delete?" and other questions | click **Yes** or **No**, or say it. **Escape** means no | the same |
-| Open the settings | **Cmd+comma**, or click the Swooplet mark on the left | **Ctrl+comma**, or click the mark |
+| Open the settings | **Cmd+comma**, or click the BuiSky mark on the left | **Ctrl+comma**, or click the mark |
 
 You don't have to press anything while you talk. Open the popup, speak, and stop talking: after about a second of silence it knows you are done. If it doesn't listen by itself, click the round sound button on the right, or switch on **Listen as soon as it opens** in the settings. You can change the shortcut there too.
 
@@ -73,28 +79,35 @@ You don't have to press anything while you talk. Open the popup, speak, and stop
 - **Change your mind in mid-sentence.** "Stop", "cancel", "never mind", "hold on", "no, don't do that" stop everything. "No wait, open Notes instead" and "open Chess, I mean the calculator" do the other thing. It pauses as soon as you talk over it.
 - **A panel above the popup** answers questions, with a small picture of what it looked at. Ask a follow-up and it remembers the last answer. For long tasks, the panel ticks off each step.
 - **It asks first** before it deletes, sends, buys or publishes something. Answer with the buttons or just say "yes" or "no".
-- **It can work in the background** (switch it on in the settings). You keep your mouse, your keyboard and the window you are in, and Swooplet works beside you in another one.
+- **It can work in the background** (switch it on in the settings). You keep your mouse, your keyboard and the window you are in, and BuiSky works beside you in another one.
 - **Sounds** tell you when it listens, is done, needs an answer or is sorry.
 
 ## Install on a Mac
 
-For Macs with an Apple chip (M1 or newer). The app, the engine and the model are all in one file.
+For Macs with an Apple chip (M1 or newer).
 
-1. Download [Swooplet-Mac.dmg](https://github.com/kareem-g/swooplet/releases/latest/download/Swooplet-Mac.dmg), open it, and drag Swooplet into Applications.
-2. Open Swooplet. macOS stops it the first time, because the app is not registered with Apple. If you trust it, go to **System Settings, Privacy & Security** and choose **Open Anyway**.
-3. Press **Allow** next to **Accessibility** (to click and type) and **Screen Recording** (to look at the screen).
+Build the slim app (no bundled engine, model or live-words files):
 
-After an update, macOS asks for these again. Remove the old Swooplet from both lists first.
+```bash
+cd app && ./desktop/mac_app.sh --release --slim
+```
+
+The result is `app/target/release/BuiSky.app`. Without `--slim`, and with `ENGINE` and `MODEL` pointing at the engine and model folders, the script builds the full app with the local model instead.
+
+1. Copy `BuiSky.app` into Applications and open it. macOS may stop it the first time, because the app is not registered with Apple. If you trust it, go to **System Settings, Privacy & Security** and choose **Open Anyway**.
+2. Press **Allow** next to **Accessibility** (to click and type) and **Screen Recording** (to look at the screen).
+3. In Settings, choose the Main Model provider (for example OpenRouter), paste the API key and press **Test**. Optionally set up Voice / ASR and the Jev decision model.
+
+After a rebuild with a different signature, macOS asks for these permissions again. Remove the old BuiSky entry from both lists first.
 
 | Needs | |
 |---|---|
-| Mac | M1 or newer, macOS 13.3 or newer. Tested on an M1 with 8 GB |
-| Memory | about 2 GB free |
-| Disk | about 1.5 GB |
+| Mac | M1 or newer, macOS 13.3 or newer |
+| Disk | about 16 MB for the slim app |
 
 ## Install on Linux
 
-For Debian, Ubuntu, Mint and similar systems, 64-bit. You need both files from the [newest release](https://github.com/kareem-g/swooplet/releases/latest):
+Linux packages are not built for BuiSky yet. For the upstream Swooplet app on Debian, Ubuntu, Mint and similar systems, 64-bit, you need both files from the [newest upstream release](https://github.com/kareem-g/swooplet/releases/latest):
 
 1. the app: `Swooplet_…_amd64.deb`
 2. the model: `swooplet-model_…_all.deb` (1.4 GB)
@@ -103,7 +116,7 @@ For Debian, Ubuntu, Mint and similar systems, 64-bit. You need both files from t
 sudo apt install ./Swooplet_*_amd64.deb ./swooplet-model_*_all.deb
 ```
 
-Then start **Swooplet** from your apps. Starting it a second time also opens the popup, so you can bind it to any key.
+Then start **BuiSky** from your apps. Starting it a second time also opens the popup, so you can bind it to any key.
 
 | Needs | |
 |---|---|
@@ -114,29 +127,29 @@ Then start **Swooplet** from your apps. Starting it a second time also opens the
 
 ## Choose your model
 
-Click the Swooplet mark on the left of the popup to open the settings. There you can point Swooplet to any model file, or use another provider instead:
+Click the BuiSky mark on the left of the popup to open the settings. There you can point BuiSky to any model file, or use another provider instead:
 
 OpenAI · Anthropic · Google Gemini · OpenRouter · Ollama · LM Studio · vLLM · anything that speaks the OpenAI format
 
 Keys are kept in the safe place of your system (keychain), never in a file.
 
-**What leaves your computer:** with Swooplet's own model, nothing, unless you switch on [web search](#web-search). With another provider, your words, the names of things on the screen and, when needed, a picture of the screen are sent to that provider. The sound of your voice never is.
+**What leaves your computer:** with BuiSky's own model, nothing, unless you switch on [web search](#web-search). With another provider, your words, the names of things on the screen and, when needed, a picture of the screen are sent to that provider. The sound of your voice never is.
 
 ## Web search
 
-Off until you switch it on in the settings. Then Swooplet answers questions about the world from the web, and shows the pages it used. Click one to open it.
+Off until you switch it on in the settings. Then BuiSky answers questions about the world from the web, and shows the pages it used. Click one to open it.
 
 - **Without a key** it searches Wikipedia (in English).
 - **With your own [Brave Search](https://brave.com/search/api/) key** it searches the whole web. Not tested with a real key yet.
 - Only the words of your question are sent: no picture, no sound, nothing from your screen.
 - Questions about your screen are never searched. Without internet, the model answers as well as it can by itself.
-- What a page says is only used for the answer. It can never make Swooplet click or type.
+- What a page says is only used for the answer. It can never make BuiSky click or type.
 
 ## Work in the background
 
 | System | How |
 |---|---|
-| Linux, X11 | Swooplet gets its own second mouse pointer and keyboard |
+| Linux, X11 | BuiSky gets its own second mouse pointer and keyboard |
 | Mac | clicks and keys are sent straight to the app. Not tested yet |
 | Linux, Wayland | only what apps allow without a mouse, because Wayland has just one. Not tested yet |
 
@@ -153,7 +166,7 @@ Scores of the final model, [Swooplet-Omni-2B](https://huggingface.co/kareemgamee
 | Finding easy things by looking (ScreenSpot v2, desktop) | 280 of 334 (84%) | not tested |
 | Finding hard things by looking (GroundCUA) | 148 of 200 (74%) | 73 of 100, about 3 s each |
 
-The times count from when it has read the buttons of the app. Most clicks don't need looking at all: Swooplet reads the buttons and fields from the app itself and picks from that list, which is faster and surer.
+The times count from when it has read the buttons of the app. Most clicks don't need looking at all: BuiSky reads the buttons and fields from the app itself and picks from that list, which is faster and surer.
 
 The app itself:
 
@@ -167,7 +180,7 @@ The app itself:
 ```
  you speak ──► Earlybird-29M ──► live words
      │                              │
-     └────────► Swooplet model ◄────┘◄── list of buttons, fields, menus and apps on the screen
+     └────────► BuiSky model ◄────┘◄── list of buttons, fields, menus and apps on the screen
                       │              ◄── a picture, only when the list is not enough
                       ▼
         click · type · keys · scroll · drag · window · write · answer · draw
@@ -176,7 +189,7 @@ The app itself:
 1. While the popup is open, the app reads what is on the screen and the model reads along, so the answer comes quickly.
 2. Simple commands such as "scroll down" need no model and are done in a few hundredths of a second.
 3. The model answers in very short lines, like `click 012`, `type hello` or `window left`.
-4. Long requests are split into steps. The screen is read again before each step, and Swooplet says where it stopped if a step fails.
+4. Long requests are split into steps. The screen is read again before each step, and BuiSky says where it stopped if a step fails.
 
 ## Folders
 
@@ -198,15 +211,15 @@ This needs the engine ([llama.cpp](https://github.com/ggml-org/llama.cpp)) in `a
 
 ## Thanks to
 
-- [LFM3-Omni-2B](https://huggingface.co/LiquidAI/LFM3-Omni-2B) by Liquid AI, the model Swooplet is trained from (LFM Open License v1.0)
+- [LFM3-Omni-2B](https://huggingface.co/LiquidAI/LFM3-Omni-2B) by Liquid AI, the model BuiSky is trained from (LFM Open License v1.0)
 - [Earlybird-29M](https://huggingface.co/sahilmahendrakar/Earlybird-29M) for live words, made from Moonshine by Useful Sensors (MIT)
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) and [Tauri](https://tauri.app) (MIT, Apache 2.0)
 - [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), the voice in the video
-- Freefall and MiniSkydive, whose agent-cursor and guide-highlight design inspired Swooplet's glass cursor and pointing marks (see [docs/NOTICES.md](docs/NOTICES.md))
+- Freefall and MiniSkydive, whose agent-cursor and guide-highlight design inspired BuiSky's glass cursor and pointing marks (see [docs/NOTICES.md](docs/NOTICES.md))
 - The training data: GroundCUA, Screen2AX-Task, AgentNet, LibriTTS-R and VCTK, and Piper for made-up voices
 
 ## Licence
 
-Copyright 2026 kareem-g. Swooplet's code is free for personal and other noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). **Commercial use is not allowed** without permission.
+Copyright 2026 kareem-g. BuiSky's code is free for personal and other noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). **Commercial use is not allowed** without permission.
 
 The model has its own licence, the [LFM Open License v1.0](https://huggingface.co/kareemgameel/Swooplet-Omni-2B/blob/main/LICENSE) by Liquid AI. The other parts named above keep theirs.

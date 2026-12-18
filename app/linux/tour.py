@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Uses Swooplet like a person does, on a real (invisible) desktop: types and says commands, then looks into the apps to see
+"""Uses BuiSky like a person does, on a real (invisible) desktop: types and says commands, then looks into the apps to see
 whether it really happened. `tour.py OUT` tests; `tour.py OUT film` also makes OUT/film.mp4.
 Run: dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" /usr/bin/python3 app/linux/tour.py OUT [film]"""
 import json, os, re, subprocess as sp, sys, tempfile, threading, time
@@ -9,7 +9,7 @@ from gi.repository import Atspi
 
 out = os.path.abspath(sys.argv[1]); film = "film" in sys.argv[2:]; os.makedirs(out, exist_ok=True)
 tmp = tempfile.mkdtemp(); voice = os.environ.get("VOICE", "en_US-libritts_r-medium"); only = os.environ.get("ONLY", "")
-os.environ.update(XDG_SESSION_TYPE="x11", XDG_CURRENT_DESKTOP="XFCE", GTK_THEME="Adwaita", NO_AT_BRIDGE="0", SWOOPLET_LOG="1", RUST_BACKTRACE="1")
+os.environ.update(XDG_SESSION_TYPE="x11", XDG_CURRENT_DESKTOP="XFCE", GTK_THEME="Adwaita", NO_AT_BRIDGE="0", BUISKY_LOG="1", RUST_BACKTRACE="1")
 os.environ.setdefault("XDG_RUNTIME_DIR", tempfile.mkdtemp()); os.chmod(os.environ["XDG_RUNTIME_DIR"], 0o700)
 def run(*a, **k): return sp.run([str(x) for x in a], capture_output=True, text=True, **k).stdout.strip()
 def start(*a, log=None): return sp.Popen([str(x) for x in a], stdout=log or sp.DEVNULL, stderr=sp.STDOUT, stdin=sp.DEVNULL)
@@ -80,15 +80,15 @@ def sheet(): nothing(); run("pkill", "-f", "shapes.py"); start("soffice", "--cal
 def cell(x, y):
     run("xdotool", "key", "ctrl+Home", *["Right"] * x, *["Down"] * y, "ctrl+c"); time.sleep(1); return run("xclip", "-o", "-selection", "clipboard")
 
-# ---------- Swooplet ----------
-SET = os.path.expanduser("~/.config/app.swooplet.desktop/settings.json")
+# ---------- BuiSky ----------
+SET = os.path.expanduser("~/.config/app.buisky.desktop/settings.json")
 def settings(**k): os.makedirs(os.path.dirname(SET), exist_ok=True); json.dump(k, open(SET, "w"))
-os.environ["SWOOPLET_NOTES"] = "1"; log = open(f"{out}/app.log", "w"); settings(); swooplet = start("swooplet", log=log)
+os.environ["BUISKY_NOTES"] = "1"; log = open(f"{out}/app.log", "w"); settings(); buisky = start("buisky", log=log)
 def said(): return [l for l in open(f"{out}/app.log", errors="replace").read().splitlines() if not l.startswith(("ALSA", "keyboard "))]
 def notes_of(since): return [l for l in open(f"{out}/app.log", errors="replace").read().splitlines()[since:] if l.startswith("keyboard ")]
-def popup(): return next((w for w in run("xdotool", "search", "--onlyvisible", "--name", "^Swooplet$").split()), None)
+def popup(): return next((w for w in run("xdotool", "search", "--onlyvisible", "--name", "^BuiSky$").split()), None)
 def show():
-    if not popup(): start("swooplet").wait(); until(popup, 8)
+    if not popup(): start("buisky").wait(); until(popup, 8)
     p = popup() or 0
     try: run("xdotool", "windowactivate", "--sync", p, timeout=8)
     except sp.TimeoutExpired: print("      THE POPUP DOES NOT TAKE THE KEYBOARD:", run("xdotool", "getwindowfocus", "getwindowname"), run("xprop", "-id", p, "WM_HINTS").splitlines()[1:2], flush=True)
@@ -104,7 +104,7 @@ def ask(title, text, check, how="type", then=None, most=170, kind="one", hold=0)
     """then: what to answer to a question, "yes" or "no", said aloud"""
     r = {"kind": kind, "title": title, "words": text, "how": how}
     if how == "say":
-        if popup(): start("swooplet").wait(); time.sleep(0.6)
+        if popup(): start("buisky").wait(); time.sleep(0.6)
         show(); time.sleep(0.5)
     elif how == "click" and popup():                                                                       # like a person: no key, only the mouse
         at = dict(x.split("=") for x in run("xdotool", "getwindowgeometry", "--shell", popup()).split() if "=" in x)
@@ -190,11 +190,11 @@ def keep():
     with open(p+"~","w") as f: f.write(x.get("1.0","end-1c"))
     os.replace(p+"~",p);w.after(100,keep)      # never half written
 keep();w.mainloop()""" % f"{tmp}/mine"
-STORY = "I keep writing my own text here while Swooplet does its job in the other window. My mouse stays where I put it, and every letter has to arrive. "
+STORY = "I keep writing my own text here while BuiSky does its job in the other window. My mouse stays where I put it, and every letter has to arrive. "
 def beside(title, text, check, before=lambda: None, most=420, late=0.0):
     """Like `ask`, but the person goes on typing and moves their own mouse at the same time."""
     run("pkill", "-f", "mine.py"); time.sleep(0.3); open(f"{tmp}/mine.py", "w").write(MINE); start("/usr/bin/python3", f"{tmp}/mine.py"); until(lambda: run("xdotool", "search", "--name", "^My work$")); time.sleep(1)
-    before()                                            # the window for Swooplet is in front when the command is given; then the person goes to their own
+    before()                                            # the window for BuiSky is in front when the command is given; then the person goes to their own
     me = run("xdotool", "search", "--name", "^My work$").split()[-1]; typed = []; lost = []; stop = []
     def person():
         until(lambda: len([l for l in said()[n:] if l.startswith(("think", "done"))]), 60, 0.05)      # as soon as the command is given, or a moment later
@@ -212,11 +212,11 @@ def beside(title, text, check, before=lambda: None, most=420, late=0.0):
     once = []; begun = len(open(f"{out}/app.log", errors="replace").read().splitlines())
     ask(title, text, lambda r: once[0] if once else once.append(right(r)) or once[0], kind="beside", most=most)
     r = R[-1]; print("      the person's letters:", r.get("mine"), "mouse:", r.get("mouse"), "in front:", r.get("front"), "letters typed while another window was in front:", r.get("not_in_front"), "the task itself:", r.get("work"), flush=True)
-    if not r["ok"]: print(f"      my window is {int(me):x}. What Swooplet noted:\n        " + "\n        ".join(notes_of(begun)[:60]), flush=True)
+    if not r["ok"]: print(f"      my window is {int(me):x}. What BuiSky noted:\n        " + "\n        ".join(notes_of(begun)[:60]), flush=True)
 def again(**k):
-    """Starts Swooplet with other settings."""
-    global swooplet
-    n = len(said()); swooplet.terminate(); time.sleep(3); settings(**k); swooplet = start("swooplet", log=log); until(lambda: any(l.startswith("model: ready") for l in said()[n:]), 240, 1)
+    """Starts BuiSky with other settings."""
+    global buisky
+    n = len(said()); buisky.terminate(); time.sleep(3); settings(**k); buisky = start("buisky", log=log); until(lambda: any(l.startswith("model: ready") for l in said()[n:]), 240, 1)
 def online():
     """Needs internet. Wikipedia gets two questions, not more."""
     again(web=True); notes("my own notes"); answer = lambda r, w: any(l.startswith("answer:") and re.search(w, l) for l in r["said"])
@@ -237,7 +237,7 @@ def together():
     run("pkill", "-f", "mine.py"); print("second pointers:", run("xinput", "list", "--short").count("master pointer") - 1)
 
 ready = until(lambda: any(l.startswith("model: ready") for l in said()), 240, 1); print("model ready" if ready else "THE MODEL DID NOT START", [l for l in said() if l.startswith("model")], f"{now():.0f} s", flush=True)
-assert swooplet.poll() is None, "\n".join(said()[-30:])
+assert buisky.poll() is None, "\n".join(said()[-30:])
 if film:
     raw = f"{tmp}/raw.mkv"; begin = time.time()
     film_p = sp.Popen(["ffmpeg", "-loglevel", "error", "-y", "-thread_queue_size", "512", "-f", "x11grab", "-framerate", "12", "-video_size", "1280x800", "-i", os.environ["DISPLAY"], "-thread_queue_size", "512", "-f", "pulse", "-i", "speaker.monitor", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "20", "-c:a", "aac", raw], stdin=sp.PIPE); time.sleep(1.5)
@@ -245,14 +245,14 @@ if only in ("", "everyday"): everyday()
 if only in ("", "long"): long()
 if only in ("", "web"): online()
 if only in ("", "together"): together()
-use = run("ps", "-eo", "rss=,comm="); print("memory in MB:", {l.split()[1]: int(l.split()[0]) // 1024 for l in use.splitlines() if re.search("swooplet|llama|WebKit", l)})
+use = run("ps", "-eo", "rss=,comm="); print("memory in MB:", {l.split()[1]: int(l.split()[0]) // 1024 for l in use.splitlines() if re.search("buisky|llama|WebKit", l)})
 for k in ("one", "long", "web", "beside"):
     a = [r for r in R if r["kind"] == k]
     if a: print(f"{dict(one='everyday', long='long tasks', web='web search', beside='beside the person')[k]}: {sum(r['ok'] for r in a)} of {len(a)} right, middle time {sorted(r['took'] for r in a)[len(a) // 2]} s")
 def lasts(f, what="format"): return float(run("ffprobe", "-v", "error", *(["-select_streams", what] if what != "format" else []), "-show_entries", ("stream" if what != "format" else "format") + "=duration", "-of", "csv=p=0", f).split()[0])
 if film:
     time.sleep(4); stop = now(); film_p.communicate(b"q", timeout=60); late = max(0.0, stop - lasts(raw)); print(f"the recording began {late:.2f} s late")
-swooplet.terminate(); time.sleep(3); nothing(); print("left over:", run("pgrep", "-l", "llama-server") or "nothing")
+buisky.terminate(); time.sleep(3); nothing(); print("left over:", run("pgrep", "-l", "llama-server") or "nothing")
 
 # ---------- the film: waiting is shown faster, and says so ----------
 if film:
@@ -268,9 +268,9 @@ if film:
         sp.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=0x15171c:s=1280x896:r=24", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-vf", f"drawtext=fontfile={font % ''}:textfile={tmp}/c{i}.txt:expansion=none:x=90:y=(h-text_h)/2:fontsize=30:line_spacing=16:fontcolor=white,format=yuv420p", "-t", str(secs), "-c:v", "libx264", "-crf", "23", "-c:a", "aac", f], check=True); parts.append(f)
     off = late
     good = lambda k: f"{sum(r['ok'] for r in R if r['kind'] == k)} of {sum(r['kind'] == k for r in R)}"
-    card("Swooplet - test on Linux\n\nThe model runs on a small GitHub computer without a\ngraphics chip, so it is slow. Only web search uses the internet.\nRecording the screen slows it down even more.\nWaiting is sped up. The real time is always shown.", 6)
+    card("BuiSky - test on Linux\n\nThe model runs on a small GitHub computer without a\ngraphics chip, so it is slow. Only web search uses the internet.\nRecording the screen slows it down even more.\nWaiting is sped up. The real time is always shown.", 6)
     for i, r in enumerate(R):
-        if r["kind"] != "one" and (i == 0 or R[i - 1]["kind"] != r["kind"]): card(dict(long="Long tasks\n\nSeveral steps from one sentence", web="Web search\n\nOff until you switch it on.\nOnly the words of the question are sent", beside="Work in the background\n\nThe person keeps typing in their own window\nwhile Swooplet works in another one")[r["kind"]], 4)
+        if r["kind"] != "one" and (i == 0 or R[i - 1]["kind"] != r["kind"]): card(dict(long="Long tasks\n\nSeveral steps from one sentence", web="Web search\n\nOff until you switch it on.\nOnly the words of the question are sent", beside="Work in the background\n\nThe person keeps typing in their own window\nwhile BuiSky works in another one")[r["kind"]], 4)
         how = "says" if r["how"] == "say" else "types"; top = f"{i + 1}/{len(R)}  {r['title']}"; q = r["words"] if len(r["words"]) < 100 else r["words"][:97] + "..."
         wait = r["t2"] - r["t1"]; aim = 3.0 if r["kind"] in ("one", "web") else 12.0; fast = round(max(1.0, wait / aim), 1)
         clip(r["t0"] - off, r["t1"] - off, 1, top, f"The person {how}: {q}")

@@ -40,7 +40,7 @@ pub fn installed() -> Vec<App> {
         }
     }
     all.sort_by_key(|a| a.name.to_lowercase());
-    all.retain(|a| a.id != "Swooplet");
+    all.retain(|a| a.id != "BuiSky");
     all
 }
 impl App {
@@ -59,7 +59,7 @@ impl App {
         self.run(true)
     }
     fn run(&self, behind: bool) -> Result<(), String> {
-        let quiet = |c: &mut Command| if behind { c.env("DESKTOP_STARTUP_ID", format!("swooplet-{}_TIME0", std::process::id())) } else { c }.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+        let quiet = |c: &mut Command| if behind { c.env("DESKTOP_STARTUP_ID", format!("buisky-{}_TIME0", std::process::id())) } else { c }.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
         let wait = quiet(Command::new("gio").arg("launch").arg(&self.file)).and_then(|mut c| c.wait());
         if wait.is_ok_and(|s| s.success()) {
             return Ok(());
@@ -104,7 +104,7 @@ mod tests {
     use super::*;
     #[test]
     fn files() {
-        let f = std::env::temp_dir().join(format!("swooplet-{}.desktop", std::process::id()));
+        let f = std::env::temp_dir().join(format!("buisky-{}.desktop", std::process::id()));
         std::fs::write(&f, "[Desktop Entry]\nType=Application\nName=Text Editor\nName[ar]=x\nExec=/usr/bin/gnome-text-editor %U\n\n[Desktop Action new]\nName=New Window\nNoDisplay=true\n").unwrap();
         let a = read(&f, "org.gnome.TextEditor".into()).unwrap();
         assert_eq!(a.name, "Text Editor");

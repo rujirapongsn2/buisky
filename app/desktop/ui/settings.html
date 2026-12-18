@@ -2,27 +2,45 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Swooplet settings</title>
+<title>BuiSky settings</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="settings.css">
 </head>
 <body>
 <main>
-  <header data-tauri-drag-region><h1>Settings</h1><p id="status" role="status"></p><button id="close" aria-label="Close settings" hidden>&times;</button></header>
-
+  <header data-tauri-drag-region>
+    <h1>BuiSky Settings</h1>
+    <span class="header-spacer"></span>
+    <label class="lang-bar">
+      <span>Language</span>
+      <select id="lang" aria-label="Language">
+        <option value="auto">Auto</option>
+        <option value="th">ไทย</option>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+    </label>
+    <button id="close" aria-label="Close settings" hidden>&times;</button>
+  </header>
+  <div id="ready_bar" class="ready-bar needs" role="status">
+    <span class="ready-bar-text"><i class="ready-dot"></i><span id="status">Configure Main Model to get started</span></span>
+    <button id="start_btn" hidden>Start using BuiSky</button>
+  </div>
   <section id="permissions" hidden>
-    <h2>Permissions</h2>
+    <div class="sec-head"><span class="sec-title"><h2>Permissions</h2></span></div>
     <div class="group">
       <div class="row"><span>Accessibility<small>To press buttons and type for you</small></span><button class="ask" data-permission="accessibility">Allow</button></div>
       <div class="row"><span>Screen Recording<small>To find things by looking. Pictures stay on this computer unless you choose a provider</small></span><button class="ask" data-permission="screen">Allow</button></div>
     </div>
   </section>
-
-  <section>
-    <h2>Model</h2>
-    <div class="switch" role="radiogroup" aria-label="Which model">
-      <label><input type="radio" name="provider" value="own"><span>Swooplet on this computer</span></label>
-      <label><input type="radio" name="provider" value="other"><span>Another provider</span></label>
+  <section id="card_main">
+    <div class="sec-head">
+      <span class="sec-title"><h2>Main Model</h2><span class="tag req">Required</span></span>
+      <span id="main_badge" class="badge warn">Not configured</span>
+    </div>
+    <div class="switch" id="mode_switch" role="radiogroup" aria-label="Which model">
+      <label><input type="radio" name="provider" value="own"><span>BuiSky on this computer</span></label>
+      <label><input type="radio" name="provider" value="other"><span>External provider</span></label>
     </div>
     <div class="group" id="own">
       <div class="row"><span>Model file<small data-file="model"></small></span><button data-pick="model">Choose</button></div>
@@ -32,56 +50,64 @@
     </div>
     <div class="group" id="other">
       <div class="row"><label for="vendor">Provider</label><select id="vendor"></select></div>
-      <div class="row"><label for="vendor_model">Model</label><input id="vendor_model" spellcheck="false" autocomplete="off"></div>
-      <div class="row"><label for="url">Address</label><input id="url" spellcheck="false" autocomplete="off" inputmode="url"></div>
-      <div class="row"><label for="secret">Key<small id="has_key"></small></label><span class="pair"><input id="secret" type="password" autocomplete="off" placeholder="Paste your key"><button id="save_key">Save</button></span></div>
+      <div class="row"><label for="url">Base URL</label><input id="url" spellcheck="false" autocomplete="off" inputmode="url" placeholder="https://openrouter.ai/api/v1"></div>
+      <div class="row"><label for="vendor_model">Model</label><input id="vendor_model" spellcheck="false" autocomplete="off" placeholder="openai/gpt-5-mini"></div>
+      <div class="row"><label for="secret">API Key<small id="has_key"></small></label><span class="pair"><input id="secret" type="password" autocomplete="off" placeholder="Paste your API key"><button id="save_key">Save</button></span></div>
       <p class="hint" id="leaves"></p>
-    </div>
-    <div class="test"><button id="test">Test the model</button><span id="result" role="status"></span></div>
-  </section>
-
-  <section>
-    <h2>iPhone</h2>
-    <div class="group">
-      <label class="row"><span>Use from your iPhone<small>The Swooplet app on your phone can give commands and see this screen. Everything is encrypted and goes straight from one to the other</small></span><input type="checkbox" id="phone" role="switch"></label>
-      <div class="row" id="display_row" hidden><label for="display">Screen to show<small>Only this display is streamed to the phone</small></label><select id="display"></select></div>
-      <div class="row" id="phone_more"><span>Connect a phone<small id="phone_hint">Whoever scans the code can control this computer</small></span><span class="pair"><button id="phone_new" hidden>New code</button><button id="phone_show">Show code</button></span></div>
-      <div id="phone_code" role="img" aria-label="Code to scan with the iPhone app" hidden></div>
-    </div>
-  </section>
-
-  <section id="memory">
-    <h2>Memory</h2>
-    <div class="group">
-      <label class="row"><span>Pause memory<small>While paused, Swooplet neither uses what it remembers nor stores anything new. Your list stays here</small></span><input type="checkbox" id="mem_pause" role="switch"></label>
-      <label class="row"><span>Learn from my screen<small>Not available yet: Swooplet does not learn from what is on your screen. If it ever does, it will stay off until you switch it on here</small></span><input type="checkbox" id="mem_screen" role="switch" disabled></label>
-      <div class="row"><span>What Swooplet remembers<small id="mem_count"></small></span><input id="mem_search" type="search" placeholder="Search memories" aria-label="Search memories" autocomplete="off"></div>
-      <div id="mem_list"></div>
-      <p class="hint" id="mem_empty" hidden></p>
-      <div class="row" id="mem_add_row">
-        <span class="mem-add"><input id="mem_new" placeholder="Teach Swooplet something" aria-label="New memory" autocomplete="off">
-        <select id="mem_new_kind" aria-label="Kind of memory"></select></span>
-        <button id="mem_add">Remember</button>
+      <div class="card-footer">
+        <div class="card-actions"><button id="test_main">Test</button></div>
+        <div id="main_result" class="inline-result" role="status"></div>
       </div>
-      <div class="row"><span>Your memories, your file<small id="mem_path"></small></span><span class="pair"><button id="mem_clear">Forget everything</button><button id="mem_export">Export</button></span></div>
-      <p class="hint" id="mem_note" hidden></p>
     </div>
   </section>
-
-  <section>
-    <h2>Language</h2>
+  <section id="card_asr">
+    <div class="sec-head">
+      <span class="sec-title"><h2>Voice / ASR</h2><span class="tag">Optional</span></span>
+      <span id="asr_badge" class="badge">Off</span>
+    </div>
     <div class="group">
-      <div class="row"><span>Language<small>The words on screen, right to left in Arabic. Arabic commands work typed or from the iPhone</small></span><select id="lang"><option value="auto">Auto</option><option value="en">English</option><option value="ar">العربية</option></select></div>
+      <label class="row"><span>Enable external ASR<small>Transcribe voice via OpenThai 2.1 ASR or any OpenAI / iApp compatible endpoint</small></span><input type="checkbox" id="asr_enabled" role="switch"></label>
+      <div id="asr_body">
+        <div class="row"><label for="asr_format">API Format</label><select id="asr_format">
+          <option value="openai">OpenAI (/v1/audio/transcriptions)</option>
+          <option value="iapp">iApp (OpenThai ASR)</option>
+        </select></div>
+        <div class="row"><label for="asr_url">ASR Endpoint URL</label><input id="asr_url" spellcheck="false" autocomplete="off" inputmode="url" placeholder="http://127.0.0.1:8098/v1/audio/transcriptions"></div>
+        <div class="row"><label for="asr_model">Model<small>Optional</small></label><input id="asr_model" spellcheck="false" autocomplete="off" placeholder="Optional"></div>
+        <div class="row"><label for="asr_language">Language code</label><input id="asr_language" spellcheck="false" autocomplete="off" placeholder="th"></div>
+        <div class="row"><label for="asr_secret">API Key (Optional)<small id="has_asr_key">Optional for local server</small></label><span class="pair"><input id="asr_secret" type="password" autocomplete="off" placeholder="Optional"><button id="save_asr_key">Save</button></span></div>
+        <div class="card-footer">
+          <div class="card-actions"><button id="test_asr">Test</button></div>
+          <div id="asr_result" class="inline-result" role="status"></div>
+        </div>
+      </div>
     </div>
   </section>
-
+  <section id="card_jev">
+    <div class="sec-head">
+      <span class="sec-title"><h2>Decision Model / Jev</h2><span class="tag">Add-on</span></span>
+      <span id="jev_badge" class="badge">Off</span>
+    </div>
+    <div class="group">
+      <label class="row"><span>Enable Jev safety judge<small>TypeSafe /v1/systemone compatible endpoint. Falls back to Main Model automatically if off or unreachable</small></span><input type="checkbox" id="jev_enabled" role="switch"></label>
+      <div id="jev_body" hidden>
+        <div class="row"><label for="jev_url">Jev Base URL</label><input id="jev_url" spellcheck="false" autocomplete="off" inputmode="url" placeholder="https://api.typesafe.ai"></div>
+        <div class="row"><label for="jev_model">Model</label><input id="jev_model" spellcheck="false" autocomplete="off" placeholder="jev-latest"></div>
+        <div class="row"><label for="jev_secret">API Key<small id="has_jev_key">Optional for local/LAN http://</small></label><span class="pair"><input id="jev_secret" type="password" autocomplete="off" placeholder="Paste your API key"><button id="save_jev_key">Save</button></span></div>
+        <div class="card-footer">
+          <div class="card-actions"><button id="test_jev">Test</button></div>
+          <div id="jev_result" class="inline-result" role="status"></div>
+        </div>
+      </div>
+    </div>
+  </section>
   <section>
-    <h2>Behaviour</h2>
+    <div class="sec-head"><span class="sec-title"><h2>Behaviour</h2></span></div>
     <div class="group">
       <label class="row"><span>Ask before risky things<small>Deleting, sending, buying, publishing. Answer by voice or with the buttons</small></span><input type="checkbox" id="careful" role="switch"></label>
-      <label class="row"><span>Show the glass cursor<small>Where Swooplet is acting, in its own glass orb — never your pointer</small></span><input type="checkbox" id="agent_cursor" role="switch"></label>
-      <label class="row"><span>Work in the background<small>You keep your mouse, keyboard and window. Swooplet works beside you</small></span><input type="checkbox" id="background" role="switch"></label>
-      <label class="row"><span>Web search<small>Answers questions from the web. Only the words of your question are sent</small></span><input type="checkbox" id="web" role="switch"></label>
+      <label class="row"><span>Work in the background<small>You keep your mouse, keyboard and window. BuiSky works beside you</small></span><input type="checkbox" id="background" role="switch"></label>
+      <label class="row"><span>Agent cursor<small>Show BuiSky glass cursor where it acts</small></span><input type="checkbox" id="agent_cursor" role="switch"></label>
+      <label class="row"><span>Web search<small>Answer questions from the web</small></span><input type="checkbox" id="web" role="switch"></label>
       <div class="row" id="web_more"><label for="web_secret">Brave Search key<small id="web_key"></small></label><span class="pair"><input id="web_secret" type="password" autocomplete="off" placeholder="Optional"><button id="save_web_key">Save</button></span></div>
       <label class="row"><span>Practice<small>Only shows what it would do and presses nothing</small></span><input type="checkbox" id="practice" role="switch"></label>
       <label class="row"><span>Listen as soon as it opens</span><input type="checkbox" id="listen" role="switch"></label>
@@ -90,15 +116,41 @@
     </div>
   </section>
   <section>
-    <h2>Updates</h2>
+    <div class="sec-head"><span class="sec-title"><h2>iPhone</h2></span></div>
     <div class="group">
-      <label class="row"><span>Automatic updates<small>Checks by itself and tells you. Nothing installs until you tap or say Update. Your settings and memory are always kept</small></span><input type="checkbox" id="update_auto" role="switch"></label>
+      <label class="row"><span>Use from your iPhone<small>Control this computer from your phone over an encrypted link</small></span><input type="checkbox" id="phone" role="switch"></label>
+      <div class="row" id="display_row" hidden><label for="display">Screen to show<small>Only this display is streamed to the phone</small></label><select id="display"></select></div>
+      <div class="row" id="phone_more"><span>Connect a phone<small id="phone_hint">Whoever scans the code can control this computer</small></span><span class="pair"><button id="phone_new" hidden>New code</button><button id="phone_show">Show code</button></span></div>
+      <div id="phone_code" role="img" aria-label="Code to scan with the iPhone app" hidden></div>
+    </div>
+  </section>
+  <section id="memory">
+    <div class="sec-head"><span class="sec-title"><h2>Memory</h2></span></div>
+    <div class="group">
+      <label class="row"><span>Pause memory<small>While paused, BuiSky neither uses what it remembers nor stores anything new</small></span><input type="checkbox" id="mem_pause" role="switch"></label>
+      <label class="row"><span>Learn from my screen<small>Off by default</small></span><input type="checkbox" id="mem_screen" role="switch" disabled></label>
+      <div class="row"><span>What BuiSky remembers<small id="mem_count"></small></span><input id="mem_search" type="search" placeholder="Search memories" aria-label="Search memories" autocomplete="off"></div>
+      <div id="mem_list"></div>
+      <p class="hint" id="mem_empty" hidden></p>
+      <div class="row" id="mem_add_row">
+        <span class="mem-add"><input id="mem_new" placeholder="Teach BuiSky something" aria-label="New memory" autocomplete="off">
+        <select id="mem_new_kind" aria-label="Kind of memory"></select></span>
+        <button id="mem_add">Remember</button>
+      </div>
+      <div class="row"><span>Your memories, your file<small id="mem_path"></small></span><span class="pair"><button id="mem_clear">Forget everything</button><button id="mem_export">Export</button></span></div>
+      <p class="hint" id="mem_note" hidden></p>
+    </div>
+  </section>
+  <section hidden>
+    <div class="sec-head"><span class="sec-title"><h2>Updates</h2></span></div>
+    <div class="group">
+      <label class="row"><span>Automatic updates<small>Checks by itself and tells you before installing</small></span><input type="checkbox" id="update_auto" role="switch"></label>
       <div class="row"><label for="update_interval">Check</label><select id="update_interval">
         <option value="hourly">Every hour</option><option value="daily">Every day</option>
         <option value="weekly">Every week</option><option value="manual">Only when I ask</option></select></div>
       <div class="row"><label for="update_channel">Channel</label><select id="update_channel">
         <option value="stable">Stable</option><option value="beta">Beta (test builds)</option></select></div>
-      <div class="row"><span id="update_status">Swooplet</span><button id="update_check">Check now</button></div>
+      <div class="row"><span id="update_status">BuiSky</span><button id="update_check">Check now</button></div>
       <div id="update_offers"></div>
       <div id="update_backups"></div>
     </div>

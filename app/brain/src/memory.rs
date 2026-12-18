@@ -1,4 +1,4 @@
-//! Long-term memory: small typed notes the person has taught Swooplet, kept
+//! Long-term memory: small typed notes the person has taught BuiSky, kept
 //! in one JSON file in a folder the host chooses, and recalled as a short
 //! text block the planner can read before it acts.
 //!
@@ -38,7 +38,7 @@ const MAX_TAGS: usize = 8;
 /// What sort of thing a memory is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
-    /// The person corrected something Swooplet did.
+    /// The person corrected something BuiSky did.
     Correction,
     /// A standing instruction: always / never do this.
     Rule,
@@ -253,7 +253,7 @@ fn parse(raw: &str) -> Result<(Vec<MemoryEntry>, u64, bool), String> {
         return Err("memory file is not an object".into());
     }
     if v["version"].as_u64().unwrap_or(1) > SCHEMA_VERSION {
-        return Err("memory file is from a newer Swooplet".into());
+        return Err("memory file is from a newer BuiSky".into());
     }
     let mut entries: Vec<MemoryEntry> = Vec::new();
     let mut next_id = v["next_id"].as_u64().unwrap_or(1).max(1);
@@ -332,7 +332,7 @@ impl FileLock {
                 }
             }
         }
-        eprintln!("swooplet memory: write lock busy, saving without it");
+        eprintln!("buisky memory: write lock busy, saving without it");
         FileLock { path, held: false }
     }
 }
@@ -367,7 +367,7 @@ impl Memory {
                     return Ok(memory);
                 }
                 Err(e) => {
-                    eprintln!("swooplet memory: {} is corrupt ({e}); recovering", path.display());
+                    eprintln!("buisky memory: {} is corrupt ({e}); recovering", path.display());
                     let quarantine = folder.join(format!(
                         "{FILE_NAME}.corrupt-{}-{}", now(), std::process::id()));
                     let _ = std::fs::rename(&path, &quarantine);
@@ -375,14 +375,14 @@ impl Memory {
             },
             Ok(_) => {} // empty file: fresh, or truncated to nothing; backups below decide
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => eprintln!("swooplet memory: cannot read {}: {e}; recovering", path.display()),
+            Err(e) => eprintln!("buisky memory: cannot read {}: {e}; recovering", path.display()),
         }
         // Main file missing/corrupt/empty: restore the latest good backup.
         for n in 1..=BACKUPS_KEPT {
             let bak = folder.join(format!("{FILE_NAME}.bak{n}"));
             if let Ok(raw) = std::fs::read_to_string(&bak) {
                 if let Ok((entries, next_id, paused)) = parse(&raw) {
-                    eprintln!("swooplet memory: restored {} memories from {}", entries.len(), bak.display());
+                    eprintln!("buisky memory: restored {} memories from {}", entries.len(), bak.display());
                     memory.entries = entries;
                     memory.next_id = next_id;
                     memory.paused = paused;
@@ -690,7 +690,7 @@ impl Memory {
     }
 
     /// Learn on its own, with no "remember that" needed. `said` is what
-    /// the person said, `did` is what Swooplet had just done (may be
+    /// the person said, `did` is what BuiSky had just done (may be
     /// empty). A correction ("no, use Firefox", "always ask first",
     /// "لا، مش كده") is stored as a [`Kind::Correction`], a plain
     /// preference ("I prefer the main display") as a
@@ -896,7 +896,7 @@ mod tests {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir()
-            .join(format!("swooplet-memory-test-{}-{name}-{n}", std::process::id()));
+            .join(format!("buisky-memory-test-{}-{name}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }

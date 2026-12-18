@@ -1,7 +1,7 @@
 //! Bench: keyword baseline vs the structured gates vs the live local model.
 //!
-//!   cargo run -p swooplet-brain --example decide_bench
-//!   SWOOPLET_DECIDE_PORT=39721 SWOOPLET_DECIDE_KEY=... cargo run -p swooplet-brain --example decide_bench
+//!   cargo run -p buisky-brain --example decide_bench
+//!   BUISKY_DECIDE_PORT=39721 BUISKY_DECIDE_KEY=... cargo run -p buisky-brain --example decide_bench
 //!
 //! The port is the llama-server the app already runs (on the person's PC or
 //! Mac, where the 2B model lives). Without it, only the two no-model rows
@@ -10,14 +10,14 @@
 //! generalization claim. The local-model row is the one that decides
 //! whether Options::judge may default on.
 use std::time::Instant;
-use swooplet_brain::decide::{
+use buisky_brain::decide::{
     BlockerAction, Decider, KeywordDecider, LocalDecider, Safety, cases, consent, intent, safety,
 };
-use swooplet_brain::net::{Model, Stopper};
-use swooplet_brain::words::{ends, no, risky, yes};
+use buisky_brain::net::{Model, Stopper};
+use buisky_brain::words::{ends, no, risky, yes};
 
-fn kind_name(k: swooplet_brain::decide::BlockerKind) -> &'static str {
-    use swooplet_brain::decide::BlockerKind::*;
+fn kind_name(k: buisky_brain::decide::BlockerKind) -> &'static str {
+    use buisky_brain::decide::BlockerKind::*;
     match k {
         None => "none",
         Cookie => "cookie",
@@ -40,8 +40,8 @@ fn action_name(a: BlockerAction) -> &'static str {
         BlockerAction::Report => "report",
     }
 }
-fn intent_name(i: swooplet_brain::decide::Intent) -> &'static str {
-    use swooplet_brain::decide::Intent::*;
+fn intent_name(i: buisky_brain::decide::Intent) -> &'static str {
+    use buisky_brain::decide::Intent::*;
     match i {
         Act => "act",
         Ask => "ask",
@@ -121,7 +121,7 @@ fn run_gates(name: &str, d: &dyn Decider) -> Row {
     }
     for (text, button, kind, action) in cases::BLOCKER {
         let t = Instant::now();
-        let b = swooplet_brain::decide::blocker(d, text, *button, &stop);
+        let b = buisky_brain::decide::blocker(d, text, *button, &stop);
         row.ms.push(t.elapsed().as_secs_f64() * 1000.0);
         row.blocker.1 += 1;
         if kind_name(b.kind) == *kind && action_name(b.action) == *action {
@@ -213,20 +213,20 @@ fn main() {
             consent(&KeywordDecider, said, false, &stop)
         );
     }
-    match std::env::var("SWOOPLET_DECIDE_PORT")
+    match std::env::var("BUISKY_DECIDE_PORT")
         .ok()
         .and_then(|p| p.parse::<u16>().ok())
     {
         Some(port) => {
-            let key = std::env::var("SWOOPLET_DECIDE_KEY").unwrap_or_default();
+            let key = std::env::var("BUISKY_DECIDE_KEY").unwrap_or_default();
             let d = LocalDecider {
                 model: Model::new(port, &key),
-                ensemble: std::env::var("SWOOPLET_DECIDE_ENSEMBLE").is_ok(),
+                ensemble: std::env::var("BUISKY_DECIDE_ENSEMBLE").is_ok(),
             };
             run_gates("local 2B logits", &d).print();
         }
         None => println!(
-            "local 2B logits: skipped (set SWOOPLET_DECIDE_PORT to the running llama-server)"
+            "local 2B logits: skipped (set BUISKY_DECIDE_PORT to the running llama-server)"
         ),
     }
 }

@@ -3,7 +3,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use crate::live::Part;
 use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant};
-use swooplet_brain::ears::{Ears, Heard, PIECE};
+use buisky_brain::ears::{Ears, Heard, PIECE};
 
 pub enum Order {
     On,
@@ -103,9 +103,9 @@ fn open(orders: &Sender<Order>) -> Result<(cpal::Stream, u32), String> {
     Ok((stream, rate))
 }
 
-/// For tests: with SWOOPLET_EAR set there is no microphone, and `--hear FILE` plays a sound file into the ears instead.
+/// For tests: with BUISKY_EAR set there is no microphone, and `--hear FILE` plays a sound file into the ears instead.
 pub fn pretend() -> bool {
-    cfg!(debug_assertions) && std::env::var_os("SWOOPLET_EAR").is_some()
+    cfg!(debug_assertions) && std::env::var_os("BUISKY_EAR").is_some()
 }
 /// Sends a file (16,000 samples a second, 16 bits, without a header) as if it came from the microphone, as fast as it was spoken.
 #[cfg(debug_assertions)]

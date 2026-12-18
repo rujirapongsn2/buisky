@@ -20,9 +20,9 @@ use std::collections::HashMap;
 use std::process::Command;
 use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
-use swooplet_brain::ears::base64;
-use swooplet_brain::run::{Act, Rect, Spot};
-use swooplet_brain::words::{How, Item, Platform, Row, Screen};
+use buisky_brain::ears::base64;
+use buisky_brain::run::{Act, Rect, Spot};
+use buisky_brain::words::{How, Item, Platform, Row, Screen};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 // ---------- the popup floats and can be typed in while the other app stays in front ----------
@@ -30,7 +30,7 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 define_class!(
     #[unsafe(super(NSPanel))]
     #[thread_kind = MainThreadOnly]
-    #[name = "SwoopletPanel"]
+    #[name = "BuiSkyPanel"]
     struct Panel;
     impl Panel {
         #[unsafe(method(canBecomeKeyWindow))]
@@ -300,7 +300,7 @@ fn first_text(e: &El, names: &CFArray<CFString>, deep: u32) -> Option<String> {
     None
 }
 
-/// The app in front; while Swooplet's settings are open, the app before it.
+/// The app in front; while BuiSky's settings are open, the app before it.
 fn front() -> Option<Retained<NSRunningApplication>> {
     let w = NSWorkspace::sharedWorkspace();
     w.frontmostApplication().filter(|a| a.processIdentifier() != std::process::id() as i32).or_else(|| w.menuBarOwningApplication())
@@ -512,7 +512,7 @@ pub fn displays() -> Vec<serde_json::Value> {
     }).collect()
 }
 pub fn choose_display(_: &str) {}
-/// A picture without Swooplet's own popup on it.
+/// A picture without BuiSky's own popup on it.
 pub fn picture(part: Option<[f64; 4]>, w: u32, h: u32, good: f64) -> Result<Vec<u8>, String> {
     picture_of(CGDisplay::main().id, part, w, h, good)
 }
@@ -521,7 +521,7 @@ fn picture_of(display: u32, part: Option<[f64; 4]>, w: u32, h: u32, good: f64) -
     use objc2_foundation::NSError;
     use objc2_screen_capture_kit::*;
     if !permissions().1 {
-        return Err("Swooplet may not see the screen yet. Allow Screen Recording in its settings".into());
+        return Err("BuiSky may not see the screen yet. Allow Screen Recording in its settings".into());
     }
     let (tx, rx) = channel::<Result<Vec<u8>, String>>();
     let me = std::process::id() as i32;
@@ -667,7 +667,7 @@ impl Native {
     }
     pub fn act(&self, a: &Act) -> Result<(), String> {
         if !permissions().0 && !matches!(a, Act::Open(_)) {
-            return Err("Swooplet may not control the computer yet. Allow Accessibility in its settings".into());
+            return Err("BuiSky may not control the computer yet. Allow Accessibility in its settings".into());
         }
         give_back_keyboard(&self.app);
         if self.busy.get() {
@@ -690,7 +690,7 @@ impl Native {
             }
             Act::Menu(path) => {
                 let pid = self.target().ok_or("No app is open")?.processIdentifier();
-                let item = self.menus.borrow().get(&pid).and_then(|m| m.1.iter().find(|x| swooplet_brain::words::tidy(&x.0) == *path).map(|x| x.1.clone()));
+                let item = self.menus.borrow().get(&pid).and_then(|m| m.1.iter().find(|x| buisky_brain::words::tidy(&x.0) == *path).map(|x| x.1.clone()));
                 let ok = item.ok_or("That menu is gone")?.do_it("AXPress");
                 self.menus.borrow_mut().remove(&pid); // its names and what is greyed out may change
                 if ok { Ok(()) } else { Err("The menu did not open".into()) }
@@ -940,7 +940,7 @@ pub mod film {
 
     define_class!(
         #[unsafe(super(NSObject))]
-        #[name = "SwoopletFilm"]
+        #[name = "BuiSkyFilm"]
         struct Teller;
         unsafe impl NSObjectProtocol for Teller {}
         unsafe impl SCRecordingOutputDelegate for Teller {
@@ -960,7 +960,7 @@ pub mod film {
     );
     thread_local!(static NOW: RefCell<Option<(Retained<SCStream>, Retained<SCRecordingOutput>, Retained<Teller>)>> = const { RefCell::new(None) });
 
-    /// Films the main screen and the Mac's sound, with Swooplet itself on it.
+    /// Films the main screen and the Mac's sound, with BuiSky itself on it.
     pub fn start(file: &str) -> Result<(), String> {
         if NOW.with_borrow(|n| n.is_some()) {
             return Err("already filming".into());

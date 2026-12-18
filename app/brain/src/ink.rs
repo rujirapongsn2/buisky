@@ -128,7 +128,7 @@ fn target(words: &str) -> Target {
 /// None: this is not about drawing.
 pub fn ink(said: &str) -> Option<Ink> {
     let mut w = Words::new(said);
-    while w.skip(&["hey", "okay", "ok", "so", "now", "please", "can you", "could you", "swooplet", "and", "then"]) {}
+    while w.skip(&["hey", "okay", "ok", "so", "now", "please", "can you", "could you", "swooplet", "buisky", "and", "then"]) {}
     if ["let me draw", "i want to draw", "give me a pen", "give me the pen", "pen", "drawing mode", "start drawing"].iter().any(|p| w.small.join(" ").starts_with(p) && (*p != "pen" || w.small.len() == 1)) {
         return Some(Ink::Pen);
     }

@@ -16,7 +16,7 @@ use blank as native;
 
 pub use native::{ask_permission, choose_display, float, glance, permissions, show};
 #[cfg(target_os = "linux")]
-pub use swooplet_linux::{Seen, seen};
+pub use buisky_linux::{Seen, seen};
 /// Where the person is when they give a command.
 #[cfg(not(target_os = "linux"))]
 #[derive(Clone, Debug, Default)]
@@ -26,21 +26,21 @@ pub fn seen() -> Seen {
     Seen
 }
 use serde_json::json;
-use swooplet_brain::run::{Act, Host, Mark, Rect, Spot};
-use swooplet_brain::words::{Platform, Screen};
+use buisky_brain::run::{Act, Host, Mark, Rect, Spot};
+use buisky_brain::words::{Platform, Screen};
 use tauri::{AppHandle, Emitter, Manager};
 
-/// What is on a part of the screen right now, for the glass that Swooplet draws itself.
+/// What is on a part of the screen right now, for the glass that BuiSky draws itself.
 pub fn glimpse(r: Rect) -> Option<String> {
     #[cfg(target_os = "linux")]
-    return swooplet_linux::glimpse(r).map(|p| format!("data:image/jpeg;base64,{p}"));
+    return buisky_linux::glimpse(r).map(|p| format!("data:image/jpeg;base64,{p}"));
     #[cfg(not(target_os = "linux"))]
     return Some(r).and(None);
 }
 /// Live glass picture with our own windows masked out (Linux).
 pub fn glimpse_live(r: Rect, masks: &[Rect]) -> Option<String> {
     #[cfg(target_os = "linux")]
-    return swooplet_linux::glimpse_live(r, masks).map(|p| format!("data:image/jpeg;base64,{p}"));
+    return buisky_linux::glimpse_live(r, masks).map(|p| format!("data:image/jpeg;base64,{p}"));
     #[cfg(not(target_os = "linux"))]
     return Some((r, masks)).and(None);
 }
@@ -64,7 +64,7 @@ impl Computer {
         #[cfg(target_os = "linux")]
         self.native.note();
     }
-    /// What is behind a place on the screen, for the glass that Swooplet draws itself.
+    /// What is behind a place on the screen, for the glass that BuiSky draws itself.
     pub fn behind(&self, r: Rect) -> Option<String> {
         #[cfg(target_os = "linux")]
         return self.native.behind(r);
@@ -188,7 +188,7 @@ pub fn displays(app: &AppHandle) -> Vec<serde_json::Value> {
     {
         // Mutter's primary flag is the truth on GNOME; Tauri/XWayland
         // monitor order put the second display first for this user.
-        let list = swooplet_linux::displays_list();
+        let list = buisky_linux::displays_list();
         if !list.is_empty() {
             let main_at = list.iter().find(|d| d.6).map(|d| (d.2, d.3));
             return list.iter().enumerate().map(|(i, d)| {

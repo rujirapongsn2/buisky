@@ -1162,7 +1162,7 @@ mod tests {
     fn folder(name: &str) -> PathBuf {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("swooplet-context-test-{}-{name}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("buisky-context-test-{}-{name}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }

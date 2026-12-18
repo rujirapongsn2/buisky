@@ -425,6 +425,63 @@ dependencies = [
 ]
 
 [[package]]
+name = "buisky"
+version = "0.1.0"
+dependencies = [
+ "accessibility-sys",
+ "block2",
+ "buisky-brain",
+ "buisky-linux",
+ "chacha20poly1305",
+ "core-foundation 0.10.1",
+ "core-graphics",
+ "cpal",
+ "getrandom 0.3.4",
+ "gtk",
+ "hkdf",
+ "keyring",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation",
+ "objc2-screen-capture-kit",
+ "qrcode",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-single-instance",
+]
+
+[[package]]
+name = "buisky-brain"
+version = "0.1.0"
+dependencies = [
+ "matrixmultiply",
+ "serde_json",
+ "sha2 0.10.9",
+ "ureq",
+]
+
+[[package]]
+name = "buisky-linux"
+version = "0.1.0"
+dependencies = [
+ "buisky-brain",
+ "futures-util",
+ "jpeg-encoder",
+ "pipewire",
+ "png",
+ "serde",
+ "x11rb",
+ "zbus 5.19.0",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4077,63 +4134,6 @@ dependencies = [
  "base64 0.21.7",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "swooplet"
-version = "0.1.0"
-dependencies = [
- "accessibility-sys",
- "block2",
- "chacha20poly1305",
- "core-foundation 0.10.1",
- "core-graphics",
- "cpal",
- "getrandom 0.3.4",
- "gtk",
- "hkdf",
- "keyring",
- "objc2",
- "objc2-app-kit",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation",
- "objc2-screen-capture-kit",
- "qrcode",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "swooplet-brain",
- "swooplet-linux",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-single-instance",
-]
-
-[[package]]
-name = "swooplet-brain"
-version = "0.1.0"
-dependencies = [
- "matrixmultiply",
- "serde_json",
- "sha2 0.10.9",
- "ureq",
-]
-
-[[package]]
-name = "swooplet-linux"
-version = "0.1.0"
-dependencies = [
- "futures-util",
- "jpeg-encoder",
- "pipewire",
- "png",
- "serde",
- "swooplet-brain",
- "x11rb",
- "zbus 5.19.0",
 ]
 
 [[package]]

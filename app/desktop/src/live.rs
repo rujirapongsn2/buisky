@@ -2,8 +2,8 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
-use swooplet_brain::bird::{Bird, Stream, Words};
-use swooplet_brain::ears::{PIECE, Speech};
+use buisky_brain::bird::{Bird, Stream, Words};
+use buisky_brain::ears::{PIECE, Speech};
 
 /// Sound of a sentence. `from`: the piece of the sentence at which the part begins that was not done yet.
 pub struct Part {
@@ -101,10 +101,10 @@ fn listen(b: Arc<Bird>, rx: Receiver<Part>, now: &Mutex<Now>, tell: impl Fn((u64
 mod tests {
     use super::*;
     use std::time::Duration;
-    /// SWOOPLET_BIRD_TEST: a file made by train/bird_check.py
+    /// BUISKY_BIRD_TEST: a file made by train/bird_check.py
     #[test]
     fn words_of_a_sentence() {
-        let Ok(file) = std::env::var("SWOOPLET_BIRD_TEST") else { return };
+        let Ok(file) = std::env::var("BUISKY_BIRD_TEST") else { return };
         let all: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
         let sound = |i: usize| -> Vec<i16> { all[i]["sound"].as_array().unwrap().iter().map(|v| v.as_i64().unwrap() as i16).collect() };
         let (tx, rx) = channel();

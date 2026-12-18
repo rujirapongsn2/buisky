@@ -1,6 +1,6 @@
 //! Systems whose native part is not written yet: the popup works, but it cannot see or control anything.
-use swooplet_brain::run::{Act, Rect};
-use swooplet_brain::words::{Platform, Screen};
+use buisky_brain::run::{Act, Rect};
+use buisky_brain::words::{Platform, Screen};
 use tauri::{AppHandle, WebviewWindow};
 
 pub fn float(_: &WebviewWindow) {}
@@ -36,10 +36,10 @@ impl Native {
         None
     }
     pub fn shot(&self, _: Option<[f64; 4]>, _: u32, _: u32) -> Result<String, String> {
-        Err("Swooplet cannot see the screen on this system yet".into())
+        Err("BuiSky cannot see the screen on this system yet".into())
     }
     pub fn act(&self, _: &Act) -> Result<(), String> {
-        Err("Swooplet cannot control this system yet".into())
+        Err("BuiSky cannot control this system yet".into())
     }
     pub fn begin(&self, _: bool) {}
     pub fn end(&self) {}

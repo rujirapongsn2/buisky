@@ -280,17 +280,17 @@ fn read_back(ctx: &Context, intent: &mut Intent) {
 fn verb(risk: Risk, locale: &str) -> &'static str {
     let lang = locale.split(['-', '_']).next().unwrap_or("en").to_lowercase();
     let table: &[&str] = match risk {
-        Risk::Send => &["Send", "إرسال", "Gönder", "Enviar", "Envoyer", "Senden", "Invia"],
-        Risk::Delete => &["Delete", "حذف", "Sil", "Eliminar", "Supprimer", "Löschen", "Elimina"],
-        Risk::Pay => &["Pay", "دفع", "Öde", "Pagar", "Payer", "Bezahlen", "Pagare"],
-        Risk::CloseUnsaved => &["Close without saving", "إغلاق بدون حفظ", "Kaydetmeden kapat", "Cerrar sin guardar", "Fermer sans enregistrer", "Ohne Speichern schließen", "Chiudi senza salvare"],
-        Risk::Password => &["Use password", "استخدام كلمة المرور", "Parolayı kullan", "Usar contraseña", "Utiliser le mot de passe", "Passwort verwenden", "Usa la password"],
-        Risk::Overwrite => &["Overwrite", "استبدال", "Üzerine yaz", "Sobrescribir", "Remplacer", "Überschreiben", "Sovrascrivi"],
-        Risk::Install => &["Install", "تثبيت", "Yükle", "Instalar", "Installer", "Installieren", "Installa"],
-        Risk::ShareUpload => &["Share", "مشاركة", "Paylaş", "Compartir", "Partager", "Teilen", "Condividi"],
-        Risk::Commit => &["Do it", "تنفيذ", "Yap", "Hacerlo", "Le faire", "Ausführen", "Fallo"],
+        Risk::Send => &["Send", "إرسال", "Gönder", "Enviar", "Envoyer", "Senden", "Invia", "ส่ง"],
+        Risk::Delete => &["Delete", "حذف", "Sil", "Eliminar", "Supprimer", "Löschen", "Elimina", "ลบ"],
+        Risk::Pay => &["Pay", "دفع", "Öde", "Pagar", "Payer", "Bezahlen", "Pagare", "จ่ายเงิน"],
+        Risk::CloseUnsaved => &["Close without saving", "إغلاق بدون حفظ", "Kaydetmeden kapat", "Cerrar sin guardar", "Fermer sans enregistrer", "Ohne Speichern schließen", "Chiudi senza salvare", "ปิดโดยไม่บันทึก"],
+        Risk::Password => &["Use password", "استخدام كلمة المرور", "Parolayı kullan", "Usar contraseña", "Utiliser le mot de passe", "Passwort verwenden", "Usa la password", "ใช้รหัสผ่าน"],
+        Risk::Overwrite => &["Overwrite", "استبدال", "Üzerine yaz", "Sobrescribir", "Remplacer", "Überschreiben", "Sovrascrivi", "เขียนทับ"],
+        Risk::Install => &["Install", "تثبيت", "Yükle", "Instalar", "Installer", "Installieren", "Installa", "ติดตั้ง"],
+        Risk::ShareUpload => &["Share", "مشاركة", "Paylaş", "Compartir", "Partager", "Teilen", "Condividi", "แชร์/เผยแพร่"],
+        Risk::Commit => &["Do it", "تنفيذ", "Yap", "Hacerlo", "Le faire", "Ausführen", "Fallo", "ดำเนินการ"],
     };
-    let i = ["en", "ar", "tr", "es", "fr", "de", "it"].iter().position(|l| *l == lang).unwrap_or(0);
+    let i = ["en", "ar", "tr", "es", "fr", "de", "it", "th"].iter().position(|l| *l == lang).unwrap_or(0);
     table[i]
 }
 
@@ -328,15 +328,15 @@ fn keyword_risk(s: &str) -> Option<Risk> {
     }
     let low = format!(" {} ", s.to_lowercase());
     let has_word = |words: &[&str]| words.iter().any(|w| low.contains(&format!(" {w} ")) || low.contains(w) && !w.is_ascii());
-    Some(if has_word(&["delete", "remove", "erase", "discard", "uninstall", "احذف", "امسح", "شيل"]) {
+    Some(if has_word(&["delete", "remove", "erase", "discard", "uninstall", "احذف", "امسح", "شيل", "ลบ"]) {
         Risk::Delete
-    } else if has_word(&["pay", "buy", "purchase", "checkout", "check out", "place order", "ادفع", "اشتري"]) {
+    } else if has_word(&["pay", "buy", "purchase", "checkout", "check out", "place order", "ادفع", "اشتري", "จ่าย", "ซื้อ", "โอน"]) {
         Risk::Pay
-    } else if has_word(&["publish", "انشر"]) {
+    } else if has_word(&["publish", "انشر", "เผยแพร่", "โพสต์"]) {
         Risk::ShareUpload
     } else if has_word(&["dont save", "لا تحفظ"]) {
         Risk::CloseUnsaved
-    } else if has_word(&["send", "submit", "ابعت", "ارسل"]) {
+    } else if has_word(&["send", "submit", "ابعت", "ارسل", "ส่ง"]) {
         Risk::Send
     } else {
         Risk::Commit

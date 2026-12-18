@@ -25,7 +25,7 @@ pub struct Portal {
 }
 fn name() -> String {
     static N: AtomicU32 = AtomicU32::new(0);
-    format!("swooplet{}", N.fetch_add(1, Relaxed))
+    format!("buisky{}", N.fetch_add(1, Relaxed))
 }
 fn wrong(e: zbus::Error) -> String {
     format!("The desktop does not allow it: {e}")
@@ -164,7 +164,7 @@ pub fn shortcut(key: &str, on: impl Fn(bool)) -> Result<(), String> {
         let rule = MatchRule::builder().msg_type(zbus::message::Type::Signal).interface(KEYS).and_then(|r| r.path(PATH)).map_err(wrong)?.build();
         let mut news = MessageStream::for_match_rule(rule, &c, Some(16)).await.map_err(wrong)?;
         let t = name();
-        let one = vec![("talk", Options::from([("description", "Open Swooplet, hold to talk".into()), ("preferred_trigger", wish.as_str().into())]))];
+        let one = vec![("talk", Options::from([("description", "Open BuiSky, hold to talk".into()), ("preferred_trigger", wish.as_str().into())]))];
         ask(&c, KEYS, "BindShortcuts", &t, &(&s, one, "", Options::from([("handle_token", t.as_str().into())]))).await?;
         while let Some(Ok(m)) = news.next().await {
             match m.header().member().map(|m| m.as_str()) {

@@ -6,14 +6,14 @@ pub mod keys;
 pub mod picture;
 pub mod portal;
 pub mod x;
-/// Tells the tests what happens with the keyboard (SWOOPLET_NOTES=1). Never what is typed.
+/// Tells the tests what happens with the keyboard (BUISKY_NOTES=1). Never what is typed.
 #[macro_export]
 macro_rules! note {
     ($($a:tt)*) => { if $crate::notes() { eprintln!("keyboard {}: {}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_millis() % 1_000_000), format!($($a)*)); } };
 }
 pub fn notes() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("SWOOPLET_NOTES").is_some())
+    *ON.get_or_init(|| std::env::var_os("BUISKY_NOTES").is_some())
 }
 
 use ax::{Ax, Node};
@@ -22,9 +22,9 @@ use portal::Portal;
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
-use swooplet_brain::ears::base64;
-use swooplet_brain::run::{Act, Rect, Spot};
-use swooplet_brain::words::{How, Item, Row, Screen, tidy};
+use buisky_brain::ears::base64;
+use buisky_brain::run::{Act, Rect, Spot};
+use buisky_brain::words::{How, Item, Row, Screen, tidy};
 use x::X;
 pub use x::{Seen, seen};
 
@@ -118,7 +118,7 @@ pub fn displays_list() -> Vec<(String, String, i64, i64, i64, i64, bool)> {
 pub fn main_display() -> Option<String> {
     cast::main_display()
 }
-/// Gets Swooplet's own popup out of the way before something is typed or clicked (true), and shows it again (false).
+/// Gets BuiSky's own popup out of the way before something is typed or clicked (true), and shows it again (false).
 pub type Aside = Box<dyn Fn(bool)>;
 struct Menus {
     of: Node,
@@ -132,7 +132,7 @@ struct Beside {
     on: bool,
     /// a task is running
     busy: bool,
-    /// the window that Swooplet works in is the last one; the ones before it opened it
+    /// the window that BuiSky works in is the last one; the ones before it opened it
     chain: Vec<u32>,
     pid: Option<u32>,
     /// windows that were there before; a new one of the same program is a dialog
@@ -222,7 +222,7 @@ pub fn wayland() -> bool {
 }
 
 impl Linux {
-    /// `folder`: where Swooplet keeps its things.
+    /// `folder`: where BuiSky keeps its things.
     pub fn new(folder: PathBuf, aside: Aside) -> Self {
         let wayland = wayland();
         if !wayland {
@@ -395,7 +395,7 @@ impl Linux {
         *self.front.borrow_mut() = f.clone();
         f
     }
-    /// The person keeps the window they work in. `ours`: what just came to the front did so because of Swooplet.
+    /// The person keeps the window they work in. `ours`: what just came to the front did so because of BuiSky.
     fn give_front_back(&self, ours: bool) {
         let Some((x, now)) = self.x.as_ref().and_then(|x| Some((x, x.front()?))) else { return };
         let typing = x.typing_in();
@@ -410,7 +410,7 @@ impl Linux {
             note!("given back: front {:x} typing {:x}", x.front().unwrap_or(0), x.typing_in().unwrap_or(0));
         }
     }
-    /// Remembers which app is in front. Call it before Swooplet opens its popup.
+    /// Remembers which app is in front. Call it before BuiSky opens its popup.
     pub fn note(&self) -> Option<(Node, Node)> {
         if self.stays() {
             return self.same();
@@ -583,7 +583,7 @@ impl Linux {
         let (x, y) = self.corner();
         self.x.as_ref().and_then(X::pointer).map_or((0.0, 0.0), |p| (p.0 - x, p.1 - y))
     }
-    /// The whole screen or a part of it; `own`: where Swooplet's own windows are.
+    /// The whole screen or a part of it; `own`: where BuiSky's own windows are.
     /// `part` counts from the top left of every display together.
     pub fn picture(&self, part: Option<[f64; 4]>, own: &[Rect]) -> Result<Picture, String> {
         self.picture_of(part, own, false)
@@ -653,7 +653,7 @@ impl Linux {
 
     // ---------- doing ----------
 
-    /// Runs with the app in front again instead of Swooplet's popup.
+    /// Runs with the app in front again instead of BuiSky's popup.
     fn there(&self, f: impl FnOnce(Hands) -> Result<(), String>) -> Result<(), String> {
         if self.is_beside() {
             let x = self.x.as_ref().ok_or_else(|| Self::bg_err("That step"))?;
@@ -667,7 +667,7 @@ impl Linux {
             return r;
         }
         if let Some(x) = &self.x {
-            // what is typed must never land in Swooplet's own popup
+            // what is typed must never land in BuiSky's own popup
             if x.front().is_none() {
                 let w = self.window.borrow().filter(|w| x.windows().contains(w)).or(x.windows().last().copied()).ok_or("There is no window to work in")?;
                 if !x.activate(w) && x.front().is_none() {
@@ -1644,19 +1644,19 @@ mod tests {
     }
     #[test]
     fn the_person_keeps_their_window() {
-        // 1: the person's, 2: where Swooplet works, 3: another one of theirs, 9: the program that opens
+        // 1: the person's, 2: where BuiSky works, 3: another one of theirs, 9: the program that opens
         let mut b = Beside { on: true, busy: true, chain: vec![2], known: vec![1, 2, 3], person: Some(1), ..Default::default() };
         assert_eq!(b.front_is(1, Some(1), false), None);
         assert_eq!(b.front_is(2, Some(1), true), Some(1), "only the window manager believes that they went there");
         assert_eq!((b.front_is(3, Some(3), false), b.person), (None, Some(3)), "they went to another window");
-        assert_eq!((b.front_is(2, Some(2), false), b.person), (None, Some(2)), "they came to where Swooplet works");
-        // a program opens and takes the front before Swooplet knows its window
+        assert_eq!((b.front_is(2, Some(2), false), b.person), (None, Some(2)), "they came to where BuiSky works");
+        // a program opens and takes the front before BuiSky knows its window
         (b.person, b.waiting) = (Some(1), Some(vec![1, 2, 3]));
         for typing in [Some(9), Some(1), None] {
             assert_eq!((b.front_is(9, typing, false), b.person), (Some(1), Some(1)), "nobody went there: {typing:?}");
         }
         assert_eq!((b.front_is(3, Some(3), false), b.person), (None, Some(3)), "they may go elsewhere in the meantime");
-        // then Swooplet works in it; it may come to the front once more
+        // then BuiSky works in it; it may come to the front once more
         (b.chain, b.known, b.waiting, b.opened) = (vec![9], vec![1, 2, 3, 9], None, Some(9));
         assert_eq!(b.front_is(9, Some(9), false), Some(3));
         b.put_back = vec![(9, Instant::now() - Duration::from_secs(3))];

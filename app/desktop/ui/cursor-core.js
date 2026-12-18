@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Swooplet agent cursor — shared design + motion core.
+ * BuiSky agent cursor — shared design + motion core.
  *
  * One source of truth for every surface:
  *   desktop overlay (Linux / macOS / Windows, Tauri webview, one window per display)

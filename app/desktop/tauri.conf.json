@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Swooplet",
+  "productName": "BuiSky",
   "version": "0.1.0",
-  "identifier": "app.swooplet.desktop",
+  "identifier": "ai.buisky.app",
   "build": { "frontendDist": "ui" },
   "app": {
     "withGlobalTauri": true,
@@ -15,7 +15,6 @@
     "targets": "all",
     "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
     "category": "Productivity",
-    "resources": { "voice/": "voice/" },
     "macOS": { "minimumSystemVersion": "13.0" }
   }
 }

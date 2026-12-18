@@ -530,7 +530,7 @@ fn plain_words(s: &str) -> String {
     // "don't" stays one word; a Turkish apostrophe separates the suffix
     // from the name ("Mesut'a" -> "mesut a", "Chrome'da" -> "chrome da").
     let s = s.replace("n't", "nt").replace("n\u{2019}t", "nt");
-    let s: String = normalize_arabic(&normalize_turkish(&s)).chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+    let s: String = normalize_arabic(&normalize_turkish(&s)).chars().map(|c| if c.is_alphanumeric() || ('\u{0E00}'..='\u{0E7F}').contains(&c) { c } else { ' ' }).collect();
     format!(" {} ", s.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 /// A word of `s` (from plain_words) is one of these Arabic stems, with what Arabic
@@ -543,6 +543,38 @@ fn arabic_stem(s: &str, stems: &[&str]) -> bool {
     })
 }
 /// Does this delete, send, buy or publish something?
+fn is_thai_char(c: char) -> bool {
+    ('\u{0E00}'..='\u{0E7F}').contains(&c)
+}
+/// Strips punctuation/spaces around Thai commands and removes common polite particles,
+/// keeping Thai words intact without requiring spaces between words.
+fn thai_clean(s: &str) -> String {
+    let mut t: String = s
+        .trim()
+        .chars()
+        .filter(|&c| is_thai_char(c) || c.is_alphanumeric() || c.is_whitespace())
+        .collect();
+    t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for pre in ["ช่วย", "กรุณา", "รบกวน"] {
+            if let Some(rest) = t.strip_prefix(pre) {
+                t = rest.trim().to_string();
+                changed = true;
+            }
+        }
+        for suf in ["ให้หน่อยครับ", "ให้หน่อยค่ะ", "นะครับ", "นะคะ", "ครับ", "ค่ะ", "คะ", "ให้หน่อย", "หน่อย", "ด้วย", "นะ"] {
+            if let Some(rest) = t.strip_suffix(suf) {
+                if !rest.trim().is_empty() {
+                    t = rest.trim().to_string();
+                    changed = true;
+                }
+            }
+        }
+    }
+    t
+}
 pub fn risky(s: &str) -> bool {
     const RISKY: [&str; 34] = [
         "delete", "remove", "erase", "discard", "empty trash", "empty the trash", "empty bin", "empty recycle bin", "format disk", "format drive", "factory", "reset", "send", "pay", "buy", "purchase", "checkout", "check out",
@@ -586,6 +618,7 @@ pub fn risky(s: &str) -> bool {
     RISKY.iter().any(|r| s.contains(&format!(" {r} "))) || s == " post "
         || arabic_stem(&s, &RISKY_AR) || RISKY_AR_PHRASES.iter().any(|r| s.contains(&format!(" {r} ")))
         || turkish_stem(&s, &RISKY_TR) || RISKY_TR_PHRASES.iter().any(|r| s.contains(&format!(" {r} ")))
+        || ["ลบ", "ส่ง", "ซื้อ", "จ่าย", "โอน", "เผยแพร่", "โพสต์"].iter().any(|th| s.contains(th))
 }
 /// Would this name or these keys end a program, a window or the person's session?
 pub fn ends(s: &str) -> bool {
@@ -603,6 +636,7 @@ pub fn ends(s: &str) -> bool {
     ["اقفل", "قفل", "اغلق", "اغلاق", "الاغلاق", "اخرج", "خروج", "الخروج", "انهي", "انهاء", "الانهاء"].iter().any(|st| {
         p.starts_with(&format!(" {st} ")) || ["ه", "ها", "ي", "وا"].iter().any(|r| p.starts_with(&format!(" {st}{r} ")))
     }) || ["سجل خروج", "تسجيل خروج", "تسجيل الخروج", "ايقاف التشغيل"].iter().any(|e| p.starts_with(&format!(" {e} ")))
+        || ["ปิด", "ออกจากระบบ", "ปิดเครื่อง"].iter().any(|th| thai_clean(&s).starts_with(th))
 }
 /// Did the person speak about ending something?
 pub fn wants_to_end(said: &str) -> bool {
@@ -614,6 +648,7 @@ pub fn wants_to_end(said: &str) -> bool {
         || ["سجل خروج", "تسجيل خروج", "تسجيل الخروج"].iter().any(|w| s.contains(&format!(" {w} ")))
         || turkish_stem(&s, &["kapat", "cik", "sonlandir"])
         || ["cikis yap", "oturumu kapat"].iter().any(|w| s.contains(&format!(" {w} ")))
+        || ["ปิดหน้าต่าง", "ปิดโปรแกรม", "ปิดแอป", "ปิดแท็บ", "ออกจากระบบ", "ปิดเครื่อง"].iter().any(|th| said.contains(th))
 }
 pub fn yes(s: &str) -> bool {
     let s = plain_words(s);
@@ -625,6 +660,11 @@ pub fn yes(s: &str) -> bool {
         // Turkish: evet, tamam, olur, onayla, and the deed itself said back
         // as the answer ("gönder" to "send this?", "sil" to "delete this?")
         || [" evet ", " tamam ", " olur ", " onayla ", " onayliyorum ", " hadi ", " elbette ", " tabii ", " kesinlikle ", " yap ", " gonder ", " sil ", " kapat "].iter().any(|y| s.starts_with(y))
+        || {
+            let th = thai_clean(&s);
+            !["ไม่", "ไม่ใช่", "ไม่เอา", "ยกเลิก", "หยุด"].iter().any(|n| th.starts_with(n))
+                && ["ใช่", "ตกลง", "ได้", "โอเค", "ยืนยัน", "เอาเลย", "ทำเลย", "เอา"].iter().any(|y| th.starts_with(y))
+        }
 }
 pub fn no(s: &str) -> bool {
     let s = plain_words(s);
@@ -640,6 +680,10 @@ pub fn no(s: &str) -> bool {
         // Turkish: hayır, dur, iptal et, vazgeç, yapma/gönderme/silme, olmaz, bekle
         || [" hayir ", " iptal ", " iptal et ", " vazgec ", " yapma ", " gonderme ", " silme ", " kapatma ", " olmaz ", " bekle ", " istemiyorum ", " dur dur "].iter().any(|n| s.starts_with(n))
         || turkish_stem(first, &["dur"])
+        || {
+            let th = thai_clean(&s);
+            ["ไม่", "ไม่ใช่", "ไม่เอา", "ยกเลิก", "หยุด"].iter().any(|n| th.starts_with(n))
+        }
 }
 
 // ---------- is it really there? ----------
@@ -910,6 +954,47 @@ pub fn reflex(said: &str, rows: &[Row], all_apps: &[String]) -> Option<Reflex> {
     }
     if ["امسح كل حاجه", "احذف كل حاجه", "امسح الكل", "احذف الكل", "امسح كل شيء", "احذف كل شيء"].contains(&ar.as_str()) {
         return Some(Reflex::Empty);
+    }
+    // Thai reflexes (no spaces required between verb and target)
+    let th = thai_clean(said);
+    if !th.is_empty() && th.chars().any(is_thai_char) {
+        let th_line = match th.as_str() {
+            "เลื่อนลง" | "เลื่อนลงล่าง" => "scroll down 5",
+            "เลื่อนขึ้น" | "เลื่อนขึ้นบน" => "scroll up 5",
+            "ย้อนกลับ" | "กลับไป" => "key back",
+            "ปิดแท็บ" | "ปิดหน้านี้" | "ปิดหน้าต่าง" | "ปิด" => "key closetab",
+            "เปิดแท็บใหม่" | "แท็บใหม่" => "key newtab",
+            "ค้นหา" => "key find",
+            "คัดลอก" | "ก๊อปปี้" => "key copy",
+            "วาง" => "key paste",
+            "บันทึก" | "เซฟ" => "key save",
+            "เลือกทั้งหมด" => "key selectall",
+            "รีเฟรช" | "โหลดใหม่" => "key reload",
+            _ => "",
+        };
+        if !th_line.is_empty() {
+            return Some(Reflex::Do(parse_line(th_line)));
+        }
+        if let Some(rest) = th.strip_prefix("พิมพ์").map(str::trim).filter(|r| !r.is_empty()) {
+            return Some(Reflex::Do(Step::Type(rest.to_string())));
+        }
+        if let Some(rest) = th.strip_prefix("เปิด").map(str::trim).filter(|r| !r.is_empty()) {
+            let candidates: &[&str] = match rest {
+                "เครื่องคิดเลข" => &["Calculator"],
+                "โน้ต" | "บันทึก" => &["Notes"],
+                "ซาฟารี" | "เบราว์เซอร์" => &["Safari", "Google Chrome"],
+                "โครม" => &["Google Chrome"],
+                "เทอร์มินัล" => &["Terminal"],
+                "ตั้งค่า" => &["System Settings", "System Preferences"],
+                _ => &[],
+            };
+            if let Some(app) = candidates.iter().find_map(|c| all_apps.iter().find(|a| a.eq_ignore_ascii_case(c))) {
+                return Some(Reflex::Open(app.clone()));
+            }
+            if let Some(app) = all_apps.iter().find(|a| a.to_lowercase() == rest.to_lowercase()) {
+                return Some(Reflex::Open(app.clone()));
+            }
+        }
     }
     // "افتح الحاسبة" / "شغل سبوتيفاي": an app named in Arabic, if it is installed.
     if let Some(name) = ["افتح ", "شغل ", "هات ", "افتحلي ", "شغلي "].iter().find_map(|v| ar.strip_prefix(v)) {
@@ -2039,5 +2124,31 @@ mod tests {
         }
         s += &b.rest();
         assert_eq!(s, "Hi Sam,\n\nThanks,\n\n[ ] milk\n[x] eggs [note");
+    }
+
+    #[test]
+    fn thai_keywords_work_without_spaces() {
+        // Confirmations
+        assert!(yes("ใช่") && yes("ใช่ครับ") && yes("ตกลง") && yes("ตกลงเลย") && yes("ได้") && yes("โอเค") && yes("ยืนยัน") && yes("เอาเลย") && yes("ทำเลย"));
+        assert!(!yes("ไม่ใช่") && !yes("ไม่ได้") && !yes("ไม่เอา"));
+        // Refusals / cancel
+        assert!(no("ไม่") && no("ไม่ใช่") && no("ไม่ใช่ครับ") && no("ไม่เอา") && no("ยกเลิก") && no("ยกเลิกเลย") && no("หยุด") && no("หยุดก่อน"));
+        // Risky without spaces
+        assert!(risky("ช่วยลบไฟล์นี้ให้หน่อย"));
+        assert!(risky("ส่งอีเมลให้บอส"));
+        assert!(risky("ซื้อของชิ้นนี้"));
+        assert!(risky("จ่ายเงินตอนนี้"));
+        assert!(risky("โอนเงิน500บาท"));
+        assert!(risky("เผยแพร่บทความ"));
+        assert!(risky("โพสต์ลงเฟซบุ๊ก"));
+        assert!(!risky("เปิดเครื่องคิดเลข"));
+        // Simple reflexes without spaces
+        let apps = vec!["Calculator".to_string(), "Notes".to_string(), "Safari".to_string()];
+        assert_eq!(reflex("เลื่อนลง", &[], &apps), Some(Reflex::Do(Step::Scroll("down".into(), 5))));
+        assert_eq!(reflex("เลื่อนขึ้นหน่อยครับ", &[], &apps), Some(Reflex::Do(Step::Scroll("up".into(), 5))));
+        assert_eq!(reflex("ย้อนกลับ", &[], &apps), Some(Reflex::Do(Step::Key("back".into(), 1))));
+        assert_eq!(reflex("พิมพ์สวัสดีครับ", &[], &apps), Some(Reflex::Do(Step::Type("สวัสดี".into()))));
+        assert_eq!(reflex("เปิดเครื่องคิดเลข", &[], &apps), Some(Reflex::Open("Calculator".into())));
+        assert_eq!(reflex("ค้นหา", &[], &apps), Some(Reflex::Do(Step::Key("find".into(), 1))));
     }
 }

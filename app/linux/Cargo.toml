@@ -1,12 +1,12 @@
 [package]
-name = "swooplet-linux"
+name = "buisky-linux"
 description = "Sees and controls a Linux desktop, on X11 and on Wayland"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-swooplet-brain = { path = "../brain" }
+buisky-brain = { path = "../brain" }
 serde = "1"
 zbus = { version = "5", features = ["blocking-api"] }
 pipewire = "0.8"

@@ -496,10 +496,10 @@ mod tests {
         rows_by_rows(&[1., 2., 3., 4.], &[1., 0., 1., 1.], 2, &mut c);
         assert_eq!(c, [1., 3., 3., 7.]);
     }
-    /// Compares every update with the original. SWOOPLET_BIRD: the model's folder, SWOOPLET_BIRD_TEST: a file made by train/bird_check.py
+    /// Compares every update with the original. BUISKY_BIRD: the model's folder, BUISKY_BIRD_TEST: a file made by train/bird_check.py
     #[test]
     fn same_as_the_original() {
-        let (Ok(folder), Ok(file)) = (std::env::var("SWOOPLET_BIRD"), std::env::var("SWOOPLET_BIRD_TEST")) else { return };
+        let (Ok(folder), Ok(file)) = (std::env::var("BUISKY_BIRD"), std::env::var("BUISKY_BIRD_TEST")) else { return };
         let b = Arc::new(Bird::load(Path::new(&folder)).unwrap());
         let tests: Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
         let (mut steps, mut same, mut guesses, mut whole, mut time, mut slow) = (0, 0, 0, 0, 0.0, 0.0f64);

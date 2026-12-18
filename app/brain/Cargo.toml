@@ -1,6 +1,6 @@
 [package]
-name = "swooplet-brain"
-description = "Prompts, answers, hearing and planning for Swooplet. No platform code in here."
+name = "buisky-brain"
+description = "Prompts, answers, hearing and planning for BuiSky. No platform code in here."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

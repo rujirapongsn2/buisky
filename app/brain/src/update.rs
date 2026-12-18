@@ -50,7 +50,7 @@ impl Kind {
     }
     pub fn label(&self) -> &'static str {
         match self {
-            Kind::App => "Swooplet",
+            Kind::App => "BuiSky",
             Kind::Model => "The model",
             Kind::Voice => "Live words (Earlybird)",
         }
@@ -464,7 +464,7 @@ fn download_with(agent: &ureq::Agent, file: &File, dir: &Path, progress: &mut dy
     }
     let part = dir.join(format!("{}.part", file.name));
     let have = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
-    let mut req = agent.get(&file.url).header("User-Agent", "Swooplet-updater");
+    let mut req = agent.get(&file.url).header("User-Agent", "BuiSky-updater");
     if have > 0 && (file.size == 0 || have < file.size) {
         req = req.header("Range", &format!("bytes={have}-"));
     }
@@ -573,7 +573,7 @@ impl Default for Checker {
 }
 impl Checker {
     fn get(&self, url: &str) -> Result<Value, String> {
-        let resp = agent().get(url).header("User-Agent", "Swooplet-updater").header("Accept", "application/json")
+        let resp = agent().get(url).header("User-Agent", "BuiSky-updater").header("Accept", "application/json")
             .call().map_err(|_| "offline".to_string())?;
         match resp.status().as_u16() {
             200 => {}
@@ -650,7 +650,7 @@ mod tests {
         json!([
             {"tag_name": "mac-43", "name": "Mac test 43", "prerelease": true, "draft": false, "body": "beta notes", "html_url": "https://example.invalid/beta",
              "assets": [{"name": "Swooplet-Mac.dmg", "size": 100, "digest": "sha256:AA", "browser_download_url": "https://example.invalid/beta.dmg"}]},
-            {"tag_name": "v0.2.0", "name": "Swooplet 0.2.0", "prerelease": false, "draft": false, "body": "- faster\n- kinder", "html_url": "https://example.invalid/v020",
+            {"tag_name": "v0.2.0", "name": "BuiSky 0.2.0", "prerelease": false, "draft": false, "body": "- faster\n- kinder", "html_url": "https://example.invalid/v020",
              "assets": [
                 {"name": "Swooplet_0.2.0_amd64.deb", "size": 200, "digest": "sha256:BB", "browser_download_url": "https://example.invalid/app.deb"},
                 {"name": "swooplet-model_0.2.0_all.deb", "size": 999, "digest": "sha256:CC", "browser_download_url": "https://example.invalid/model.deb"},
@@ -733,7 +733,7 @@ mod tests {
 
     #[test]
     fn state_survives_a_restart() {
-        let dir = std::env::temp_dir().join(format!("swooplet-update-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("buisky-update-test-{}", std::process::id()));
         let f = dir.join("updates.json");
         let mut s = State { last_check: 42, skipped: vec!["app:v9".into()], beta_baseline: "mac-42".into(), ..State::default() };
         s.offers = vec![parse_hf(&hf(), Kind::Model, MODEL_REPO, "https://h", "n").unwrap()];
@@ -779,7 +779,7 @@ mod tests {
         let body: Vec<u8> = (0..100_000u32).map(|i| (i % 251) as u8).collect();
         let hits = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let url = serve(body.clone(), hits.clone());
-        let dir = std::env::temp_dir().join(format!("swooplet-dl-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("buisky-dl-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         // an earlier try got 40% down
         std::fs::write(dir.join("file.gguf.part"), &body[..40_000]).unwrap();
@@ -803,7 +803,7 @@ mod tests {
 
     #[test]
     fn install_backs_up_rolls_back_and_keeps_settings_and_memory() {
-        let root = std::env::temp_dir().join(format!("swooplet-install-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("buisky-install-test-{}", std::process::id()));
         let (target, staged, backups, config) = (root.join("models"), root.join("staged"), root.join("backups"), root.join("config"));
         for d in [&target, &staged, &config] {
             std::fs::create_dir_all(d).unwrap();

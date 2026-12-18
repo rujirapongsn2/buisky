@@ -488,7 +488,7 @@ fn pipewire(node: u32, display: &Display, generation: u64) -> End {
         *pw::keys::MEDIA_CATEGORY => "Capture",
         *pw::keys::MEDIA_ROLE => "Screen",
     };
-    let stream = match pw::stream::Stream::new(&core, "swooplet-capture", props) {
+    let stream = match pw::stream::Stream::new(&core, "buisky-capture", props) {
         Ok(s) => s,
         Err(e) => return End::Failed(format!("PipeWire stream: {e}")),
     };

@@ -1,5 +1,5 @@
 [package]
-name = "swooplet"
+name = "buisky"
 description = "Control your computer by typing or talking. Runs on your own machine."
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ license.workspace = true
 tauri-build = "2"
 
 [dependencies]
-swooplet-brain = { path = "../brain" }
+buisky-brain = { path = "../brain" }
 tauri = { version = "2", features = ["tray-icon", "macos-private-api", "image-png"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-global-shortcut = "2"
@@ -41,6 +41,6 @@ core-graphics = { version = "0.25", features = ["highsierra", "elcapitan"] }
 keyring = { version = "3", features = ["windows-native"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-swooplet-linux = { path = "../linux" }
+buisky-linux = { path = "../linux" }
 gtk = "0.19"
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }

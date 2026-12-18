@@ -1,4 +1,4 @@
-/* The look of Swooplet. On the Mac the window itself is Apple's Liquid Glass, so these pages stay see-through.
+/* The look of BuiSky. On the Mac the window itself is Apple's Liquid Glass, so these pages stay see-through.
    Windows and Linux: html.liquid, where glass.js draws the glass. html.flat is only for computers without graphics support. */
 :root {
   color-scheme: light dark;

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tries Swooplet on a real (invisible) desktop: reads an editor, types, presses, scrolls, opens apps, and uses the popup.
+# Tries BuiSky on a real (invisible) desktop: reads an editor, types, presses, scrolls, opens apps, and uses the popup.
 # Run: dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" app/linux/test.sh OUT
 set -u
 out=$1; mkdir -p "$out"; cd "$(dirname "$0")/.."
@@ -55,7 +55,7 @@ if [ -x "${2:-}" ]; then
   "$2" >/dev/null 2>&1; sleep 3; shot 9-popup
   pkill -f gnome-calculator; sleep 1; xdotool type "open calculator"; sleep 1; shot 10-typed; xdotool key Return; sleep 2; shot 11-done; sleep 2
   must "the popup opens a program" '[ -n "$(xdotool search --onlyvisible --class xclock)$(xdotool search --onlyvisible --class gnome-calculator)" ]'
-  xdotool search --name "Swooplet" getwindowname %@ 2>/dev/null | sort | uniq -c
+  xdotool search --name "BuiSky" getwindowname %@ 2>/dev/null | sort | uniq -c
   "$2" >/dev/null 2>&1; sleep 2; xdotool type "draw a red circle around file"; xdotool key Return; sleep 3; shot 12-circle
   xdotool type "write Hello there on the screen"; xdotool key Return; sleep 2; shot 13-words
   if [ -d /usr/share/swooplet/models ]; then
@@ -65,7 +65,7 @@ if [ -x "${2:-}" ]; then
     left() { [ "$(xdotool search --onlyvisible --class mousepad getwindowgeometry --shell %@ 2>/dev/null | sed -n s/^X=//p | sort -n | head -1)" -lt 200 ]; }
     t=$SECONDS; until left 2>/dev/null || [ $((SECONDS - t)) -gt 120 ]; do sleep 1; done; echo "the model took $((SECONDS - t)) s (without a graphics chip)"; shot 15-model
     must "the model understands" left
-    ps -eo rss=,comm= | grep -E "swooplet|llama|WebKit"
+    ps -eo rss=,comm= | grep -E "buisky|llama|WebKit"
   fi
   kill $app; sleep 4; must "the model ends with the app" '! pgrep -x llama-server'
   grep -v ALSA "$out/app.log" | head -40

@@ -1,4 +1,4 @@
-/* Swooplet agent cursor: a glass orb that is clearly NOT the person's pointer.
+/* BuiSky agent cursor: a glass orb that is clearly NOT the person's pointer.
    Accent matches ui/style.css. Blur is element-sized only (orb + chip), never
    full-screen, so 60fps costs almost nothing. On Linux/WebKitGTK a transparent
    window may not backdrop-blur the desktop behind it; the frosted gradient

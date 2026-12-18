@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Once};
 use std::time::Duration;
-use swooplet_brain::run::Rect;
+use buisky_brain::run::Rect;
 use x11rb::connection::Connection;
 use x11rb::protocol::composite::ConnectionExt as _;
 use x11rb::protocol::randr::ConnectionExt as _;
@@ -21,7 +21,7 @@ use x11rb::wrapper::ConnectionExt as _;
 x11rb::atom_manager! {
     Atoms: AtomsCookie {
         _NET_ACTIVE_WINDOW, _NET_CLIENT_LIST_STACKING, _NET_WM_PID, _NET_WM_NAME, _NET_WM_STATE, _NET_WM_STATE_MAXIMIZED_VERT, _NET_WM_STATE_MAXIMIZED_HORZ, _NET_CLOSE_WINDOW,
-        _NET_MOVERESIZE_WINDOW, _NET_WORKAREA, _NET_FRAME_EXTENTS, _GTK_FRAME_EXTENTS, WM_CHANGE_STATE, _NET_WM_WINDOW_TYPE, _NET_WM_WINDOW_TYPE_DOCK, _NET_WM_WINDOW_TYPE_DESKTOP, _NET_WM_USER_TIME, _NET_WM_USER_TIME_WINDOW, _SWOOPLET_CLOCK,
+        _NET_MOVERESIZE_WINDOW, _NET_WORKAREA, _NET_FRAME_EXTENTS, _GTK_FRAME_EXTENTS, WM_CHANGE_STATE, _NET_WM_WINDOW_TYPE, _NET_WM_WINDOW_TYPE_DOCK, _NET_WM_WINDOW_TYPE_DESKTOP, _NET_WM_USER_TIME, _NET_WM_USER_TIME_WINDOW, _BUISKY_CLOCK,
     }
 }
 #[derive(Default)]
@@ -33,14 +33,14 @@ struct Keys {
     borrowed: Vec<u8>,
     per: u8,
 }
-/// Swooplet's own mouse pointer and keyboard, beside the person's.
+/// BuiSky's own mouse pointer and keyboard, beside the person's.
 struct Second {
     /// everything sent through this connection comes from the second pair
     c: RustConnection,
     keyboard: u16,
 }
-const SECOND: &str = "Swooplet";
-/// Takes second pointers away that an earlier Swooplet left behind. Also call it when the app ends.
+const SECOND: &str = "BuiSky";
+/// Takes second pointers away that an earlier BuiSky left behind. Also call it when the app ends.
 pub fn tidy_up() {
     let _: R<()> = (|| {
         let (c, _) = RustConnection::connect(None)?;
@@ -126,7 +126,7 @@ pub fn quietly(is: impl Fn(&str) -> bool + Send + 'static) -> Option<Quiet> {
 /// Where the person is.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Seen {
-    /// the window in front, unless that is Swooplet's own popup
+    /// the window in front, unless that is BuiSky's own popup
     pub now: Option<Window>,
     /// the windows they were in, the last one first
     pub last: Vec<Window>,
@@ -306,7 +306,7 @@ impl X {
     pub fn typing_in(&self) -> Option<Window> {
         self.keyboard_in().filter(|w| self.pid(*w) != Some(std::process::id()))
     }
-    /// The same, also when it is Swooplet's popup.
+    /// The same, also when it is BuiSky's popup.
     fn keyboard_in(&self) -> Option<Window> {
         self.top(self.c.get_input_focus().ok()?.reply().ok()?.focus)
     }
@@ -373,8 +373,8 @@ impl X {
     /// Some window managers (xfwm4) read the clock only when something happens on the screen. What they ask for then carries an old time,
     /// and the screen ignores it. This is such a something: a note on the window that is gone at once.
     fn wind(&self, w: Window) {
-        let _ = self.c.change_property8(PropMode::REPLACE, w, self.a._SWOOPLET_CLOCK, AtomEnum::STRING, b"").map(|r| r.ignore_error());
-        let _ = self.c.delete_property(w, self.a._SWOOPLET_CLOCK).map(|r| r.ignore_error());
+        let _ = self.c.change_property8(PropMode::REPLACE, w, self.a._BUISKY_CLOCK, AtomEnum::STRING, b"").map(|r| r.ignore_error());
+        let _ = self.c.delete_property(w, self.a._BUISKY_CLOCK).map(|r| r.ignore_error());
         let _ = self.c.flush();
     }
     /// Puts this window above the others, if the person is in it.

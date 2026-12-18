@@ -12,7 +12,7 @@ impl Picture {
         let (w, h) = (w.clamp(1, self.w - x), h.clamp(1, self.h - y));
         Picture { w, h, rgb: (y..y + h).flat_map(|r| self.rgb[(r * self.w + x) * 3..(r * self.w + x + w) * 3].iter().copied()).collect() }
     }
-    /// Covers a part with the colours just above it, so that Swooplet does not see itself.
+    /// Covers a part with the colours just above it, so that BuiSky does not see itself.
     pub fn cover(&mut self, x: i64, y: i64, w: i64, h: i64) {
         let (x0, x1) = (x.clamp(0, self.w as i64) as usize, (x + w).clamp(0, self.w as i64) as usize);
         let (y0, y1) = (y.clamp(0, self.h as i64) as usize, (y + h).clamp(0, self.h as i64) as usize);

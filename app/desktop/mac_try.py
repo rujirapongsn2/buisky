@@ -1,9 +1,9 @@
-"""Tries Swooplet on a real Mac, with the test build of mac_app.sh.   python3 mac_try.py [part of a name ...]
-It only works in its own new files in TextEdit and in the calculator. Swooplet needs Accessibility (and Screen Recording for what it has to look at)."""
+"""Tries BuiSky on a real Mac, with the test build of mac_app.sh.   python3 mac_try.py [part of a name ...]
+It only works in its own new files in TextEdit and in the calculator. BuiSky needs Accessibility (and Screen Recording for what it has to look at)."""
 import os, re, subprocess as sp, sys, tempfile, time
 from pathlib import Path
-HERE = Path(__file__).resolve().parent; APP = HERE.parent / "target/debug/Swooplet.app"; EXE = APP / "Contents/MacOS/swooplet"
-T = Path(tempfile.gettempdir()) / "swooplet-try"; T.mkdir(exist_ok=True); LOG = T / "log.txt"; only = [a.lower() for a in sys.argv[1:]]; R = []
+HERE = Path(__file__).resolve().parent; APP = HERE.parent / "target/debug/BuiSky.app"; EXE = APP / "Contents/MacOS/buisky"
+T = Path(tempfile.gettempdir()) / "buisky-try"; T.mkdir(exist_ok=True); LOG = T / "log.txt"; only = [a.lower() for a in sys.argv[1:]]; R = []
 def tell(*a): sp.run([EXE, *a], timeout=20, capture_output=True)
 def log(): return LOG.read_text(errors="replace")
 def until(f, s):
@@ -30,14 +30,14 @@ text = lambda f: (time.sleep(0.5), f.read_text(errors="replace"))[1]
 done = lambda e: e and e[1] == "done"
 if __name__ == "__main__":
     tell("--quit") if sp.run(["pgrep", "-f", str(EXE)], capture_output=True).stdout else None; time.sleep(1); LOG.write_text("")
-    sp.run(["open", "--env", "SWOOPLET_LOG=1", "--env", "SWOOPLET_EAR=1", "--stdout", LOG, "--stderr", LOG, APP], check=True)
-    until(lambda: "model: ready" in log(), 60); time.sleep(1)                      # a second start before that would become a second Swooplet
-    s = until(lambda: see(), 30); print("Swooplet runs:", (s or "no answer")[:160])
-    if "permissions (true" not in (s or ""): sys.exit("Accessibility is not allowed yet: System Settings, Privacy & Security, Accessibility, Swooplet")
+    sp.run(["open", "--env", "BUISKY_LOG=1", "--env", "BUISKY_EAR=1", "--stdout", LOG, "--stderr", LOG, APP], check=True)
+    until(lambda: "model: ready" in log(), 60); time.sleep(1)                      # a second start before that would become a second BuiSky
+    s = until(lambda: see(), 30); print("BuiSky runs:", (s or "no answer")[:160])
+    if "permissions (true" not in (s or ""): sys.exit("Accessibility is not allowed yet: System Settings, Privacy & Security, Accessibility, BuiSky")
     save = lambda f: (tell("--do", "save it"), time.sleep(1.2), text(f))[2]
     ask("open", "open the calculator", lambda f, e: done(e) and "Calculator" in see())
     ask("list", "make me a grocery list with milk, eggs and bread", lambda f, e: all(w in save(f).lower() for w in ("milk", "egg", "bread")), paper)
-    ask("type", "type hello from Swooplet", lambda f, e: "hello from swooplet" in save(f).lower(), paper)
+    ask("type", "type hello from BuiSky", lambda f, e: "hello from buisky" in save(f).lower(), paper)
     ask("question", "what is 509 times 100", lambda f, e: "50900" in re.sub(r"[ ,.]", "", log()[-3000:]))
     ask("scroll", "scroll to the bottom", lambda f, e: done(e), lambda: paper("\n".join(f"Line {i}" for i in range(1, 300))))
     ask("draw", "point at the close button", lambda f, e: done(e), paper)

@@ -3,7 +3,7 @@ use futures_util::future::{BoxFuture, join, join_all, join3};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicI32, Ordering::Relaxed};
 use std::time::{Duration, Instant};
-use swooplet_brain::run::Rect;
+use buisky_brain::run::Rect;
 use zbus::Connection;
 use zbus::zvariant::{DynamicDeserialize, DynamicType, OwnedObjectPath, OwnedValue, Value};
 
@@ -169,7 +169,7 @@ impl Ax {
         let m = self.c.call_method(Some("org.freedesktop.DBus"), "/org/freedesktop/DBus", Some("org.freedesktop.DBus"), "GetConnectionUnixProcessID", &(bus,)).await;
         m.ok().and_then(|m| m.body().deserialize().ok()).unwrap_or(0)
     }
-    /// The app in front and its window; Swooplet itself does not count. `owner`: the process of the window in front, if known.
+    /// The app in front and its window; BuiSky itself does not count. `owner`: the process of the window in front, if known.
     pub fn front(&self, owner: Option<u32>) -> Option<(Node, Node)> {
         let root = Node { bus: "org.a11y.atspi.Registry".into(), path: "/org/a11y/atspi/accessible/root".into() };
         let me = std::process::id();
@@ -777,7 +777,7 @@ impl Ax {
             self.range(&bar).await.is_some_and(|(_, _, v)| (v - now).abs() > f64::EPSILON)
         })
     }
-    /// Every window of every program: (program, window, title). Swooplet and
+    /// Every window of every program: (program, window, title). BuiSky and
     /// the desktop's own frames do not count.
     pub fn all_windows(&self) -> Vec<(Node, Node, String)> {
         let root = Node { bus: "org.a11y.atspi.Registry".into(), path: "/org/a11y/atspi/accessible/root".into() };

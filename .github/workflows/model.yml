@@ -20,8 +20,8 @@ jobs:
           llama-server --version
           Start-Process llama-server -ArgumentList $env:SERVE -RedirectStandardError engine.log -RedirectStandardOutput engine.out -NoNewWindow
           pip -q install pillow huggingface_hub
-          hf download kareemgameel/Swooplet-Omni-2B swooplet.py examples/command.wav examples/screen.png --local-dir swooplet
-          cd swooplet
+          hf download kareemgameel/Swooplet-Omni-2B swooplet.py examples/command.wav examples/screen.png --local-dir buisky
+          cd buisky
           python ../.github/try_model.py; $code = $LASTEXITCODE
           $m = Get-Process llama-server; "memory at most: {0:N2} GB" -f ($m.PeakWorkingSet64 / 1e9)
           exit $code
@@ -43,8 +43,8 @@ jobs:
           llama/llama-server $SERVE > engine.log 2>&1 &
           python3 -m venv venv && . venv/bin/activate
           pip -q install pillow huggingface_hub
-          hf download kareemgameel/Swooplet-Omni-2B swooplet.py examples/command.wav examples/screen.png --local-dir swooplet
-          cd swooplet; code=0; python ../.github/try_model.py || code=$?; grep VmHWM /proc/$(pgrep -x llama-server)/status; exit $code
+          hf download kareemgameel/Swooplet-Omni-2B swooplet.py examples/command.wav examples/screen.png --local-dir buisky
+          cd buisky; code=0; python ../.github/try_model.py || code=$?; grep VmHWM /proc/$(pgrep -x llama-server)/status; exit $code
       - name: Engine log
         if: always()
         run: grep -iE 'mmproj|gguf|backend|device|error|download' engine.log | head -40

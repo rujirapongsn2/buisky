@@ -155,7 +155,7 @@ pub enum Outcome {
 const MOST: u32 = 24;
 /// what is shown after the person said no
 const LEFT: &str = "Left it alone";
-/// The correction this computer taught Swooplet the hard way (2026-12-17):
+/// The correction this computer taught BuiSky the hard way (2026-12-17):
 /// Chrome lives on the main display and a site opens by keyboard, with no
 /// picture of the screen needed. Stored in long-term memory on correction
 /// and on verified success, and recalled into the instant router.
@@ -1454,7 +1454,23 @@ impl<H: Host, T: Tell> Brain<H, T> {
         // The judge only escalates: word-list risky always asks, and a
         // label the lists call safe asks when the local model judges it
         // risky. It can never talk a rule down (decide::safety).
-        let judged = self.options.judge && !risky(what) && self.mind.as_ref().and_then(|m| m.decider()).is_some_and(|d| crate::decide::safety(&d, what, &self.screen.app, &self.stopper) == crate::decide::Safety::Ask);
+        let judged = if self.options.judge && !risky(what) {
+            if let Some(d) = self.mind.as_ref().and_then(|m| m.decider()) {
+                match crate::decide::safety_checked(&d, what, &self.screen.app, &self.stopper) {
+                    Ok(crate::decide::Safety::Ask) => true,
+                    Ok(crate::decide::Safety::Allow) => false,
+                    Err(_) if d.is_jev() => {
+                        self.tell.status(Kind::Think, "Jev unavailable — using Main Model");
+                        false
+                    }
+                    Err(_) => true,
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
         if !self.options.careful || self.options.practice || (!risky(what) && !judged) || self.ask(what) {
             return true;
         }
@@ -1510,7 +1526,7 @@ impl<H: Host, T: Tell> Brain<H, T> {
         self.pending = Some(intent);
         self.gate(GateAction::Point, said).is_some()
     }
-    /// The model may close something only when the person spoke about it. Otherwise Swooplet asks.
+    /// The model may close something only when the person spoke about it. Otherwise BuiSky asks.
     fn sure_to_end(&mut self, what: &str, name: &str, said: &Said) -> bool {
         if self.options.practice || !ends(what) || wants_to_end(said.words()) || self.ask(name) {
             return true;
@@ -2315,7 +2331,7 @@ mod tests {
     }
     #[test]
     fn a_correction_is_learned_without_being_asked_to_remember() {
-        let dir = std::env::temp_dir().join(format!("swooplet-run-memory-correction-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("buisky-run-memory-correction-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let memory = std::sync::Arc::new(std::sync::Mutex::new(Memory::open(&dir).unwrap()));
         let (m, _) = pretend(vec!["wait", "wait"]);
@@ -2520,7 +2536,7 @@ mod tests {
             item(12, "button", "Enter"),
             item(13, "button", "Exit"),
         ], false);
-        let dir = std::env::temp_dir().join(format!("swooplet-dialog-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("buisky-dialog-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         b.memory = Memory::open(&dir).ok().map(|m| std::sync::Arc::new(std::sync::Mutex::new(m)));
         let t = Instant::now();
@@ -2600,7 +2616,7 @@ mod tests {
 
     #[test]
     fn memory_learns_from_failure_and_correction_by_default() {
-        let dir = std::env::temp_dir().join(format!("swooplet-run-memory-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("buisky-run-memory-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let (m, _) = pretend(vec!["wait"]);
         let p = std::rc::Rc::new(Pretend::default());

@@ -1,4 +1,4 @@
-//! Swooplet: a small glass popup that does what you type or say.
+//! BuiSky: a small glass popup that does what you type or say.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod cursor;
 mod engine;
@@ -17,14 +17,16 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use swooplet_brain::ears::{Heard, Speech, base64, wav};
-use swooplet_brain::flow::{self, Do, Line, Talk};
-use swooplet_brain::mind::{Ask, Mind, VENDORS};
-use swooplet_brain::net::Stopper;
-use swooplet_brain::web::{Page, Web};
-use swooplet_brain::run::{Act, Brain, Host, Kind, Options, Outcome, Progress, Rect, Said, Spot, Tell};
-use swooplet_brain::update;
-use swooplet_brain::words::How;
+use buisky_brain::ears::{Heard, Speech, base64, wav};
+use buisky_brain::flow::{self, Do, Line, Talk};
+use buisky_brain::asr::{validate_endpoint_url, AsrClient, AsrFormat};
+use buisky_brain::decide::JevDecider;
+use buisky_brain::mind::{Ask, Mind, Provider, VENDORS};
+use buisky_brain::net::Stopper;
+use buisky_brain::web::{Page, Web};
+use buisky_brain::run::{Act, Brain, Host, Kind, Options, Outcome, Progress, Rect, Said, Spot, Tell};
+use buisky_brain::update;
+use buisky_brain::words::How;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, PhysicalPosition, RunEvent, State, WindowEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
@@ -55,7 +57,7 @@ enum Job {
     Control(Act),
     /// the popup is about to open: remember the app in front and what is behind the glass, then open
     Open(bool),
-    /// for tests: print what Swooplet reads from the app in front
+    /// for tests: print what BuiSky reads from the app in front
     #[cfg(debug_assertions)]
     See,
     /// for the demo video: film the screen into this file; None ends it
@@ -112,7 +114,7 @@ struct App {
     phones: Arc<phone::Phones>,
     /// long-term memory, shared with the brain; None when its folder or
     /// file could not be opened
-    memory: Option<Arc<Mutex<swooplet_brain::memory::Memory>>>,
+    memory: Option<Arc<Mutex<buisky_brain::memory::Memory>>>,
     /// update offers, skips, backups: kept in updates.json beside the settings
     updates: Mutex<update::State>,
     update_file: PathBuf,
@@ -145,7 +147,7 @@ impl App {
     }
 }
 
-/// Plays a sound once the person has really stopped talking. The microphone does not listen to Swooplet's own sounds, so one in a
+/// Plays a sound once the person has really stopped talking. The microphone does not listen to BuiSky's own sounds, so one in a
 /// short pause, as in "press enter, then write ...", would cost the next words.
 fn chime(app: &AppHandle, c: Cue) {
     let s = app.state::<App>();
@@ -164,9 +166,9 @@ fn chime(app: &AppHandle, c: Cue) {
         }
     });
 }
-/// For tests: with SWOOPLET_LOG set, everything the popup shows is also printed.
+/// For tests: with BUISKY_LOG set, everything the popup shows is also printed.
 fn log(what: std::fmt::Arguments) {
-    if cfg!(debug_assertions) || std::env::var_os("SWOOPLET_LOG").is_some() {
+    if cfg!(debug_assertions) || std::env::var_os("BUISKY_LOG").is_some() {
         eprintln!("{}", what.to_string().replace('\n', " / "));
     }
 }
@@ -371,7 +373,7 @@ fn open_settings(app: &AppHandle) {
         glass_behind(app, &w, true);
         return;
     }
-    let mut b = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into())).title("Swooplet settings").inner_size(600.0, 700.0).min_inner_size(520.0, 420.0).visible(false);
+    let mut b = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into())).title("BuiSky settings").inner_size(640.0, 760.0).min_inner_size(520.0, 420.0).visible(false);
     #[cfg(target_os = "macos")]
     {
         use tauri::window::{Effect, EffectsBuilder};
@@ -611,6 +613,10 @@ fn settings_window(app: AppHandle) {
 fn folders(app: &AppHandle) -> (PathBuf, PathBuf) {
     (app.path().app_data_dir().unwrap_or_default().join("models"), app.path().resource_dir().unwrap_or_default())
 }
+fn has_local_bundle(app: &AppHandle, set: &Settings) -> bool {
+    let (folder, beside) = folders(app);
+    engine::find(&folder, &beside, set).is_ok()
+}
 #[tauri::command(async)]
 fn settings(app: AppHandle, s: State<App>) -> Value {
     let set = s.set();
@@ -626,7 +632,11 @@ fn settings(app: AppHandle, s: State<App>) -> Value {
         "vendors": VENDORS.iter().map(|v| json!({"id": v.id, "name": v.name, "url": v.url, "model": v.model, "needs_key": v.needs_key})).collect::<Vec<_>>(),
         "files": {"engine": names[0], "model": names[1], "senses": names[2]},
         "web_key": set.web && !settings::load_key(settings::SEARCH).is_empty(),
-        "has_key": set.provider && !settings::load_key(&set.vendor).is_empty(),
+        "has_key": !settings::load_key(&set.vendor).is_empty(),
+        "has_asr_key": !settings::load_key(settings::ASR).is_empty(),
+        "has_jev_key": !settings::load_key(settings::JEV).is_empty(),
+        "slim": !has_local_bundle(&app, &set),
+        "main_ready": s.mind.lock().unwrap().is_ok(),
         "accessibility": sees, "screen": shoots, "mac": cfg!(target_os = "macos"), "status": status, "settings": set,
         "displays": displays(&app), "chosen": chosen_display(&app, &set.display), "updates": update_json(&app),
     })
@@ -643,7 +653,7 @@ fn set_settings(app: AppHandle, s: State<App>, settings: Settings) -> Result<(),
         let _ = keys.unregister(old.key.as_str());
     }
     settings.save(&s.file)?;
-    let mind = |s: &Settings| (s.provider, s.model.clone(), s.senses.clone(), s.engine.clone(), s.vendor.clone(), s.vendor_model.clone(), s.url.clone());
+    let mind = |s: &Settings| (s.provider, s.model.clone(), s.senses.clone(), s.engine.clone(), s.vendor.clone(), s.vendor_model.clone(), s.url.clone(), s.jev_enabled, s.jev_url.clone(), s.jev_model.clone());
     let (other, web, phone, display) = (mind(&settings) != mind(&old), settings.web != old.web, settings.phone != old.phone, settings.display.clone());
     *s.settings.lock().unwrap() = settings;
     if web {
@@ -713,9 +723,75 @@ fn test(s: State<App>) -> Result<f64, String> {
     let m = s.mind.lock().unwrap().clone();
     m?.test()
 }
+/// Tests Main Model using the CURRENT form values (never stale saved config).
+#[tauri::command(async)]
+fn test_main_model(vendor: String, url: String, model: String, key: Option<String>) -> Result<Value, String> {
+    let v = VENDORS.iter().find(|v| v.id == vendor).ok_or("Choose a provider")?;
+    let effective_key = key
+        .map(|k| k.trim().to_string())
+        .filter(|k| !k.is_empty())
+        .unwrap_or_else(|| settings::load_key(&vendor));
+    if v.needs_key && effective_key.is_empty() {
+        return Err(format!("{} needs an API key", v.name));
+    }
+    let valid_url = validate_endpoint_url(&url)?;
+    let model_name = model.trim();
+    if model_name.is_empty() {
+        return Err("Model name cannot be empty".into());
+    }
+    let mind = Mind::Provider(Provider::new(&valid_url, &effective_key, model_name));
+    let secs = mind.test()?;
+    Ok(json!({
+        "latency_ms": (secs * 1000.0).round() as u64,
+        "model": model_name,
+        "status": "ok"
+    }))
+}
+/// Tests External Voice / ASR using the CURRENT form values (sends 0.5s silent 16 kHz WAV).
+#[tauri::command(async)]
+fn test_asr(format: String, url: String, model: String, language: String, key: Option<String>) -> Result<Value, String> {
+    let effective_key = key
+        .map(|k| k.trim().to_string())
+        .filter(|k| !k.is_empty())
+        .unwrap_or_else(|| settings::load_key(settings::ASR));
+    let client = AsrClient::new(AsrFormat::parse(&format), &url, &model, &language, &effective_key)?;
+    let (secs, summary) = client.test()?;
+    Ok(json!({
+        "latency_ms": (secs * 1000.0).round() as u64,
+        "summary": summary
+    }))
+}
+/// Tests Decision Model (Jev /v1/systemone) using the CURRENT form values.
+#[tauri::command(async)]
+fn test_jev(url: String, model: String, key: Option<String>) -> Result<Value, String> {
+    let effective_key = key
+        .map(|k| k.trim().to_string())
+        .filter(|k| !k.is_empty())
+        .unwrap_or_else(|| settings::load_key(settings::JEV));
+    let jev = JevDecider::configured(true, &url, &model, &effective_key);
+    let (secs, summary) = jev.test()?;
+    Ok(json!({
+        "latency_ms": (secs * 1000.0).round() as u64,
+        "summary": summary
+    }))
+}
+/// Closes Settings and opens the main popup in 1 click after first-run setup.
+#[tauri::command]
+fn start_using(app: AppHandle) {
+    if let Some(w) = window(&app, "settings") {
+        let _ = w.hide();
+    }
+    open(&app, false);
+}
 
 
 // ---------- updates: the app, the model, the live words ----------
+
+/// BuiSky does not update itself. The upstream updater fetches releases from
+/// kareem-g/swooplet, which would replace BuiSky with upstream Swooplet, so every
+/// check, download, install and rollback is switched off here.
+const UPDATES_DISABLED: bool = true;
+const UPDATES_OFF_MSG: &str = "Updates are turned off in BuiSky";
 
 fn update_prefs(s: &Settings) -> update::Prefs {
     update::Prefs { auto: s.update_auto, interval: s.update_interval.clone(), channel: s.update_channel.clone() }
@@ -729,7 +805,7 @@ fn update_json(app: &AppHandle) -> Value {
     let st = s.updates.lock().unwrap();
     json!({
         "version": env!("CARGO_PKG_VERSION"),
-        "offers": st.offers.iter().map(|o| o.json()).collect::<Vec<_>>(),
+        "offers": if UPDATES_DISABLED { Vec::<Value>::new() } else { st.offers.iter().map(|o| o.json()).collect::<Vec<_>>() },
         "last_check": st.last_check, "last_error": st.last_error,
         "busy": s.updating.load(SeqCst),
         "backups": (["app", "model", "voice"].iter().filter(|k| update::Kind::of(k).is_some_and(|kind| st.backup(kind).is_some())).collect::<Vec<_>>()),
@@ -767,6 +843,9 @@ fn alert_updates(app: &AppHandle) {
 /// One check, in the background. Offline is quiet: the error waits in the
 /// settings, the popup is never interrupted for it.
 fn check_updates(app: AppHandle, manual: bool) {
+    if UPDATES_DISABLED {
+        return;
+    }
     let s = app.state::<App>();
     if s.updating.swap(true, SeqCst) {
         return;
@@ -804,6 +883,9 @@ fn check_updates(app: AppHandle, manual: bool) {
 }
 /// Checks when the person's interval says so, for as long as the app runs.
 fn watch_updates(app: AppHandle) {
+    if UPDATES_DISABLED {
+        return;
+    }
     std::thread::sleep(Duration::from_secs(20));
     loop {
         let s = app.state::<App>();
@@ -830,6 +912,9 @@ fn update_act(app: AppHandle, action: String, kind: String) {
     update_answer(&app, act, &kind);
 }
 fn update_answer(app: &AppHandle, act: update::Action, kind: &str) {
+    if UPDATES_DISABLED {
+        return;
+    }
     let s = app.state::<App>();
     let offer = {
         let mut st = s.updates.lock().unwrap();
@@ -899,6 +984,9 @@ fn install_update(app: AppHandle, offer: update::Offer) {
     });
 }
 fn install_now(app: &AppHandle, offer: &update::Offer) -> Result<String, String> {
+    if UPDATES_DISABLED {
+        return Err(UPDATES_OFF_MSG.into());
+    }
     let s = app.state::<App>();
     let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
     let staged = data.join("updates").join(format!("{}-{}", offer.kind.as_str(), offer.id.chars().take(12).collect::<String>()));
@@ -943,6 +1031,9 @@ fn install_now(app: &AppHandle, offer: &update::Offer) -> Result<String, String>
 /// clears the pending mark once it has started; if it keeps failing to, the
 /// person is offered the way back (see setup).
 fn install_app(app: &AppHandle, offer: &update::Offer, staged: &PathBuf, backups: &PathBuf) -> Result<String, String> {
+    if UPDATES_DISABLED {
+        return Err(UPDATES_OFF_MSG.into());
+    }
     let s = app.state::<App>();
     let Some(first) = offer.files.first() else { return Err("This update has no file for this computer".into()) };
     let file = staged.join(&first.name);
@@ -958,11 +1049,16 @@ fn install_app(app: &AppHandle, offer: &update::Offer, staged: &PathBuf, backups
             })
         };
         // back the running bundle up before anything moves
-        run("/usr/bin/ditto", &[bundle.as_os_str(), dir.join("Swooplet.app").as_os_str()])?;
+        run("/usr/bin/ditto", &[bundle.as_os_str(), dir.join("BuiSky.app").as_os_str()])?;
         let mount = run("/usr/bin/hdiutil", &["attach".as_ref(), "-nobrowse".as_ref(), "-plist".as_ref(), file.as_os_str()])?;
         let at = mount.split("<string>/Volumes/").nth(1).and_then(|r| r.split("</string>").next()).map(|v| PathBuf::from(format!("/Volumes/{v}")));
         let Some(at) = at else { return Err("The update disk did not open. Nothing was changed".into()) };
-        let fresh = at.join("Swooplet.app");
+        // only a bundle named BuiSky.app may replace this app; an upstream Swooplet.app is never used
+        let fresh = at.join("BuiSky.app");
+        if !fresh.is_dir() {
+            let _ = run("/usr/bin/hdiutil", &["detach".as_ref(), at.as_os_str()]);
+            return Err("The update disk has no BuiSky.app. Nothing was changed".into());
+        }
         let aside = bundle.with_extension("old.app");
         let swapped = (|| -> Result<(), String> {
             run("/usr/bin/ditto", &[fresh.as_os_str(), bundle.with_extension("new.app").as_os_str()])?;
@@ -989,7 +1085,7 @@ fn install_app(app: &AppHandle, offer: &update::Offer, staged: &PathBuf, backups
     #[cfg(target_os = "windows")]
     {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        std::fs::copy(&exe, dir.join("swooplet.exe")).map_err(|e| e.to_string())?;
+        std::fs::copy(&exe, dir.join("buisky.exe")).map_err(|e| e.to_string())?;
         std::process::Command::new(&file).spawn().map_err(|e| e.to_string())?;
     }
     {
@@ -1007,11 +1103,14 @@ fn install_app(app: &AppHandle, offer: &update::Offer, staged: &PathBuf, backups
         }
         app.exit(0);
     }
-    Ok("Swooplet is updated. It starts again with the new version".into())
+    Ok("BuiSky is updated. It starts again with the new version".into())
 }
 /// Back to the files from before the last update of this kind.
 #[tauri::command(async)]
 fn update_rollback(app: AppHandle, kind: String) {
+    if UPDATES_DISABLED {
+        return;
+    }
     let Some(kind) = update::Kind::of(&kind) else { return };
     std::thread::spawn(move || {
         let s = app.state::<App>();
@@ -1056,6 +1155,9 @@ fn update_rollback(app: AppHandle, kind: String) {
     });
 }
 fn rollback_app(app: &AppHandle, backup: &update::Backup) -> Result<(), String> {
+    if UPDATES_DISABLED {
+        return Err(UPDATES_OFF_MSG.into());
+    }
     let dir = PathBuf::from(&backup.dir);
     #[cfg(target_os = "macos")]
     {
@@ -1063,7 +1165,7 @@ fn rollback_app(app: &AppHandle, backup: &update::Backup) -> Result<(), String> 
         let bundle = exe.ancestors().nth(3).ok_or("I can't find the app bundle")?.to_path_buf();
         let aside = bundle.with_extension("bad.app");
         std::fs::rename(&bundle, &aside).map_err(|e| e.to_string())?;
-        let ok = std::process::Command::new("/usr/bin/ditto").arg(dir.join("Swooplet.app")).arg(&bundle).status().map(|st| st.success()).unwrap_or(false);
+        let ok = std::process::Command::new("/usr/bin/ditto").arg(dir.join("BuiSky.app")).arg(&bundle).status().map(|st| st.success()).unwrap_or(false);
         if !ok {
             let _ = std::fs::remove_dir_all(&bundle);
             let _ = std::fs::rename(&aside, &bundle);
@@ -1089,7 +1191,7 @@ fn rollback_app(app: &AppHandle, backup: &update::Backup) -> Result<(), String> 
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let old = exe.with_extension("old.exe");
         std::fs::rename(&exe, &old).map_err(|e| e.to_string())?;
-        if let Err(e) = std::fs::copy(dir.join("swooplet.exe"), &exe) {
+        if let Err(e) = std::fs::copy(dir.join("buisky.exe"), &exe) {
             let _ = std::fs::rename(&old, &exe);
             return Err(e.to_string());
         }
@@ -1137,7 +1239,7 @@ impl Tell for Popup {
     /// target/recipient/amount, so the pill and the phone can render the
     /// confirmation in the person's language. Extra fields are ignored by
     /// older UIs, which still show `text`.
-    fn confirm_risk(&self, verdict: &swooplet_brain::guard::Verdict) -> bool {
+    fn confirm_risk(&self, verdict: &buisky_brain::guard::Verdict) -> bool {
         self.confirm_inner(&verdict.text, Some(verdict))
     }
     fn answer(&self, text: &str, finished: bool) {
@@ -1184,7 +1286,7 @@ impl Tell for Popup {
     }
 }
 impl Popup {
-    fn confirm_inner(&self, what: &str, verdict: Option<&swooplet_brain::guard::Verdict>) -> bool {
+    fn confirm_inner(&self, what: &str, verdict: Option<&buisky_brain::guard::Verdict>) -> bool {
         let s = self.0.state::<App>();
         let (tx, rx) = channel();
         *s.asked.lock().unwrap() = Some(tx);
@@ -1223,7 +1325,7 @@ fn work(app: AppHandle, jobs: Receiver<Job>) {
     loop {
         let job = jobs.recv_timeout(Duration::from_millis(600));
         let set = s.set();
-        brain.options = Options { careful: set.careful, practice: set.practice, language: set.language.clone(), judge: false };
+        brain.options = Options { careful: set.careful, practice: set.practice, language: set.language.clone(), judge: set.jev_enabled };
         brain.web = s.web.lock().unwrap().clone();
         match job {
             Ok(Job::Type(_, _, round) | Job::Hear(_, _, round) | Job::Follow(_, _, round)) if round != s.round() => {} // stopped before it began
@@ -1249,26 +1351,54 @@ fn work(app: AppHandle, jobs: Receiver<Job>) {
             Ok(Job::Hear(h, seen, _)) => {
                 let key = (h.turn, h.from);
                 let Some(h) = h.after(done.0, done.1) else { continue };
-                let words = s.live.words(&h);
+                let words = if set.asr_enabled {
+                    if !h.last {
+                        let _ = s.talk.send(Talking::NotDone(key));
+                        continue;
+                    }
+                    match set.asr_client().and_then(|c| c.ok_or_else(|| "ASR disabled".to_string())).and_then(|c| c.transcribe_i16(&h.sound)) {
+                        Ok(w) => Some(w),
+                        Err(e) => {
+                            Popup(app.clone()).status(Kind::Sorry, &format!("Voice ASR error: {e} — type your command or check Settings"));
+                            done = (h.turn, h.to());
+                            let _ = s.mic.send(mic::Order::Used(done.0, done.1));
+                            continue;
+                        }
+                    }
+                } else {
+                    s.live.words(&h)
+                };
                 if h.last && words.as_deref().is_some_and(|w| update_spoken(&app, w)) {
                     done = (h.turn, h.to());
                     let _ = s.mic.send(mic::Order::Used(done.0, done.1));
                     continue;
                 }
-                let said = match &brain.mind {
-                    // the sound stays here: a provider only gets the words, and only once the sentence is over
-                    Some(Mind::Provider(_)) => match words {
-                        Some(w) if h.last && !w.is_empty() => Said::Text(w),
-                        None if h.last => {
-                            Popup(app.clone()).status(Kind::Sorry, "The part that hears words is missing. Please type it");
-                            continue;
-                        }
+                let said = if set.asr_enabled {
+                    match words {
+                        Some(w) if !w.trim().is_empty() => Said::Text(w),
                         _ => {
-                            let _ = s.talk.send(Talking::NotDone(key));
+                            done = (h.turn, h.to());
+                            let _ = s.mic.send(mic::Order::Used(done.0, done.1));
+                            rest(app.clone());
                             continue;
                         }
-                    },
-                    _ => Said::Sound { wav: base64(&wav(&h.sound)), words: words.unwrap_or_default(), last: h.last },
+                    }
+                } else {
+                    match &brain.mind {
+                        // the sound stays here: a provider only gets the words, and only once the sentence is over
+                        Some(Mind::Provider(_)) => match words {
+                            Some(w) if h.last && !w.is_empty() => Said::Text(w),
+                            None if h.last => {
+                                Popup(app.clone()).status(Kind::Sorry, "Voice ASR is off. Type your command or enable Voice / ASR in Settings");
+                                continue;
+                            }
+                            _ => {
+                                let _ = s.talk.send(Talking::NotDone(key));
+                                continue;
+                            }
+                        },
+                        _ => Said::Sound { wav: base64(&wav(&h.sound)), words: words.unwrap_or_default(), last: h.last },
+                    }
                 };
                 brain.host.seen.set(Some(seen));
                 let o = brain.run(&said);
@@ -1305,7 +1435,7 @@ fn work(app: AppHandle, jobs: Receiver<Job>) {
             }
             #[cfg(debug_assertions)]
             Ok(Job::See) => {
-                use swooplet_brain::run::Host;
+                use buisky_brain::run::Host;
                 let Some(s) = brain.host.screen() else { continue };
                 let rows: Vec<String> = s.items.iter().map(|i| format!("{} [{}] {}", i.role, i.name, i.value)).collect();
                 log(format_args!("see: {} | permissions {:?} | {} things, {} menus | {}", s.app, host::permissions(), rows.len(), s.menus.len(), rows.join(" ; ")));
@@ -1456,9 +1586,19 @@ fn hear(app: &AppHandle, news: mic::News) {
                 return;
             }
             // a question is open, so this is a yes or a no
-            let (app, mind, live) = (app.clone(), s.mind.lock().unwrap().clone(), s.live.clone());
+            let (app, mind, live, set_snap) = (app.clone(), s.mind.lock().unwrap().clone(), s.live.clone(), s.set());
             std::thread::spawn(move || {
-                let (sound, words) = (base64(&wav(&h.sound)), live.words(&h).unwrap_or_default());
+                let sound = base64(&wav(&h.sound));
+                let words = if set_snap.asr_enabled {
+                    set_snap
+                        .asr_client()
+                        .ok()
+                        .flatten()
+                        .and_then(|c| c.transcribe_i16(&h.sound).ok())
+                        .unwrap_or_default()
+                } else {
+                    live.words(&h).unwrap_or_default()
+                };
                 if flow::stops(&words) {
                     app.state::<App>().answer(false);
                 } else if let Some(yes) = mind.ok().and_then(|m| m.yes_or_no(&Ask { words: &words, sound: Some(&sound) }, &Stopper::default())) {
@@ -1498,7 +1638,7 @@ fn keep_engine(app: AppHandle, engine: engine::Engine, change: Receiver<()>) {
                 Err(RecvTimeoutError::Timeout) if own => {
                     let why = match engine.healthy() {
                         Ok(true) => continue,
-                        Ok(false) => "The model stopped. Open Swooplet again to start it".to_string(),
+                        Ok(false) => "The model stopped. Open BuiSky again to start it".to_string(),
                         Err(e) => e,
                     };
                     own = false;
@@ -1525,7 +1665,7 @@ fn about(s: &App) -> Value {
 fn secret(fresh: bool) -> Result<phone::Key, String> {
     // for tests, so that they leave the keychain alone
     #[cfg(debug_assertions)]
-    if let Some(k) = std::env::var("SWOOPLET_PHONE").ok().and_then(|k| phone::read_key(&k)) {
+    if let Some(k) = std::env::var("BUISKY_PHONE").ok().and_then(|k| phone::read_key(&k)) {
         return Ok(k);
     }
     if let Some(k) = phone::read_key(&settings::load_key(settings::PHONE)).filter(|_| !fresh) {
@@ -1568,10 +1708,10 @@ fn memory_changed(app: &AppHandle, s: &App) -> Value {
     let _ = app.emit_to("settings", "changed", ());
     v
 }
-fn memory_kind(kind: &str) -> Result<swooplet_brain::memory::Kind, String> {
-    swooplet_brain::memory::Kind::parse(kind).ok_or_else(|| "That kind of memory is not known".to_string())
+fn memory_kind(kind: &str) -> Result<buisky_brain::memory::Kind, String> {
+    buisky_brain::memory::Kind::parse(kind).ok_or_else(|| "That kind of memory is not known".to_string())
 }
-fn with_memory<T>(s: &App, f: impl FnOnce(&mut swooplet_brain::memory::Memory) -> Result<T, String>) -> Result<T, String> {
+fn with_memory<T>(s: &App, f: impl FnOnce(&mut buisky_brain::memory::Memory) -> Result<T, String>) -> Result<T, String> {
     let m = s.memory.as_ref().ok_or("Memory could not be opened on this computer")?;
     f(&mut m.lock().unwrap())
 }
@@ -1614,7 +1754,7 @@ fn memory_pause(app: AppHandle, s: State<App>, paused: bool) -> Result<Value, St
 #[tauri::command(async)]
 fn memory_export(app: AppHandle, s: State<App>) -> Result<Option<String>, String> {
     let body = with_memory(&s, |m| Ok(m.export_json()))?;
-    let mut d = app.dialog().file().set_title("Export memories").set_file_name("swooplet-memory.json").add_filter("JSON", &["json"]);
+    let mut d = app.dialog().file().set_title("Export memories").set_file_name("buisky-memory.json").add_filter("JSON", &["json"]);
     if let Some(w) = window(&app, "settings") {
         d = d.set_parent(&w);
     }
@@ -1714,7 +1854,7 @@ fn from_phone(app: &AppHandle, id: u64, g: phone::Got) {
             let _ = s.jobs.send(Job::Control(Act::Type(t, false)));
         }
         Got::Key(k) => {
-            let k = swooplet_brain::words::shortcut(&k.to_lowercase(), if cfg!(target_os = "macos") { swooplet_brain::words::Platform::Mac } else { swooplet_brain::words::Platform::Linux });
+            let k = buisky_brain::words::shortcut(&k.to_lowercase(), if cfg!(target_os = "macos") { buisky_brain::words::Platform::Mac } else { buisky_brain::words::Platform::Linux });
             let _ = s.jobs.send(Job::Control(Act::Key(k, 1)));
         }
         Got::Scroll(x, y, lines) => {
@@ -1765,7 +1905,7 @@ pub(crate) fn cursor_event(app: &AppHandle, e: &cursor::CursorEvent) {
 }
 
 fn build(app: &AppHandle) -> tauri::Result<()> {
-    for (name, title, page, size) in [("pill", "Swooplet", "pill.html", PILL), ("card", "Swooplet answer", "card.html", (CARD.0, 120.0))] {
+    for (name, title, page, size) in [("pill", "BuiSky", "pill.html", PILL), ("card", "BuiSky answer", "card.html", (CARD.0, 120.0))] {
         let mut b = WebviewWindowBuilder::new(app, name, WebviewUrl::App(page.into())).title(title).inner_size(size.0 + 2.0 * EDGE, size.1 + 2.0 * EDGE);
         b = b.decorations(false).transparent(true).always_on_top(true).skip_taskbar(true).visible_on_all_workspaces(true).resizable(name == "card" && cfg!(target_os = "linux")).visible(false).focused(false).accept_first_mouse(true).shadow(cfg!(target_os = "macos"));
         #[cfg(target_os = "macos")]
@@ -1784,7 +1924,7 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
             }
         });
     }
-    let d = WebviewWindowBuilder::new(app, "draw", WebviewUrl::App("draw.html".into())).title("Swooplet drawing").decorations(false).transparent(true).always_on_top(true).skip_taskbar(true).visible_on_all_workspaces(true).visible(false).focused(false).shadow(false).build()?;
+    let d = WebviewWindowBuilder::new(app, "draw", WebviewUrl::App("draw.html".into())).title("BuiSky drawing").decorations(false).transparent(true).always_on_top(true).skip_taskbar(true).visible_on_all_workspaces(true).visible(false).focused(false).shadow(false).build()?;
     #[cfg(target_os = "linux")]
     gtk::prelude::WidgetExt::realize(&d.gtk_window()?); // a window that was never shown can't let clicks through yet
     d.set_ignore_cursor_events(true)?;
@@ -1798,7 +1938,7 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
         let label = cursor::window_label(disp["id"].as_str().unwrap_or("main"));
         if app.get_webview_window(&label).is_some() { continue; }
         let cw = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("cursor.html".into()))
-            .title("Swooplet cursor").decorations(false).transparent(true).always_on_top(true)
+            .title("BuiSky cursor").decorations(false).transparent(true).always_on_top(true)
             .skip_taskbar(true).visible_on_all_workspaces(true).focused(false).shadow(false)
             .position(x, y).inner_size(w, h).build()?;
         #[cfg(target_os = "linux")]
@@ -1858,7 +1998,7 @@ fn main() {
     let last = engine.clone();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _| {
-            // only for tests: `swooplet --do "open notes"`. Never in the finished app, because any program could use it
+            // only for tests: `buisky --do "open notes"`. Never in the finished app, because any program could use it
             #[cfg(debug_assertions)]
             if let Some(t) = _args.iter().position(|a| a == "--do").and_then(|i| _args.get(i + 1)) {
                 let s = app.state::<App>();
@@ -1896,18 +2036,26 @@ fn main() {
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(|app, _, e| key(app, e.state == ShortcutState::Pressed)).build())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![ready, submit, talk, stop, reply, hide, rest, card_size, pen_done, drawn, settings_window, settings_hide, settings, set_settings, save_key, pick, permission, test, open_page, phone_code, memory_list, memory_add, memory_edit, memory_forget, memory_clear, memory_pause, memory_export, update_check, update_act, update_rollback])
+        .invoke_handler(tauri::generate_handler![ready, submit, talk, stop, reply, hide, rest, card_size, pen_done, drawn, settings_window, settings_hide, settings, set_settings, save_key, pick, permission, test, test_main_model, test_asr, test_jev, start_using, open_page, phone_code, memory_list, memory_add, memory_edit, memory_forget, memory_clear, memory_pause, memory_export, update_check, update_act, update_rollback])
         .setup(move |app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let file = app.path().app_config_dir()?.join("settings.json");
             let memory = app.path().app_config_dir().ok().and_then(|dir| {
                 let _ = std::fs::create_dir_all(&dir);
-                swooplet_brain::memory::Memory::open(&dir).map_err(|e| eprintln!("memory: {e}")).ok()
+                buisky_brain::memory::Memory::open(&dir).map_err(|e| eprintln!("memory: {e}")).ok()
             }).map(|m| Arc::new(Mutex::new(m)));
-            let set = Settings::load(&file);
+            let mut set = Settings::load(&file);
+            if !has_local_bundle(&app.handle(), &set) && !set.provider {
+                set.provider = true;
+                let _ = set.save(&file);
+            }
             let update_file = app.path().app_config_dir()?.join("updates.json");
             let mut updates = update::State::load(&update_file);
+            if UPDATES_DISABLED && !updates.offers.is_empty() {
+                updates.offers.clear();
+                let _ = updates.save(&update_file);
+            }
             // a freshly swapped-in app proves itself by reaching here; if it
             // keeps dying before that, offer the way back instead of looping
             let mut offer_rollback = false;
@@ -1963,8 +2111,8 @@ fn main() {
             open(&h, false); // pill always on from startup
             let item = |id: &str, name: &str, keys: Option<&str>| MenuItem::with_id(app, id, name, true, keys);
             let line = PredefinedMenuItem::separator(app)?;
-            let menu = Menu::with_items(app, &[&item("open", "Open Swooplet", None)?, &item("clear", "Clear drawings", None)?, &line, &item("settings", "Settings\u{2026}", Some("CmdOrCtrl+,"))?, &line, &item("quit", "Quit", None)?])?;
-            let mut tray = tauri::tray::TrayIconBuilder::new().menu(&menu).tooltip("Swooplet").on_menu_event(|app, e| match e.id.as_ref() {
+            let menu = Menu::with_items(app, &[&item("open", "Open BuiSky", None)?, &item("clear", "Clear drawings", None)?, &line, &item("settings", "Settings\u{2026}", Some("CmdOrCtrl+,"))?, &line, &item("quit", "Quit", None)?])?;
+            let mut tray = tauri::tray::TrayIconBuilder::new().menu(&menu).tooltip("BuiSky").on_menu_event(|app, e| match e.id.as_ref() {
                 "open" => open(app, app.state::<App>().set().listen),
                 "clear" => drop(app.state::<App>().jobs.send(Job::Clear)),
                 "settings" => open_settings(app),
@@ -2000,26 +2148,27 @@ fn main() {
             std::thread::spawn(move || mic::run(mic, mic_rx, |n| hear(&b, n)));
             std::thread::spawn(move || keep_engine(c, engine, change_rx));
             #[cfg(target_os = "linux")]
-            if swooplet_linux::wayland() {
+            if buisky_linux::wayland() {
                 // on Wayland only the desktop itself may listen for keys
                 let (d, keys) = (h.clone(), set.key.clone());
-                std::thread::spawn(move || swooplet_linux::portal::shortcut(&keys, |down| key(&d, down)).map_err(|e| eprintln!("shortcut: {e}")));
+                std::thread::spawn(move || buisky_linux::portal::shortcut(&keys, |down| key(&d, down)).map_err(|e| eprintln!("shortcut: {e}")));
             }
-            if host::permissions() != (true, true) {
-                open_settings(&h); // the first start: show what Swooplet needs
+            let main_needs_setup = set.provider && set.mind().is_err();
+            if host::permissions() != (true, true) || main_needs_setup {
+                open_settings(&h); // first run: show Permissions and Main Model setup
             }
-            if taken || cfg!(debug_assertions) && std::env::var_os("SWOOPLET_OPEN").is_some() {
-                open(&h, false); // another program uses the key: show that Swooplet is here
+            if taken || cfg!(debug_assertions) && std::env::var_os("BUISKY_OPEN").is_some() {
+                open(&h, false); // another program uses the key: show that BuiSky is here
             }
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Swooplet could not start")
+        .expect("BuiSky could not start")
         .run(move |_, e| {
             if let RunEvent::Exit = e {
                 last.stop();
                 #[cfg(target_os = "linux")]
-                swooplet_linux::x::tidy_up(); // Swooplet's own mouse pointer goes too
+                buisky_linux::x::tidy_up(); // BuiSky's own mouse pointer goes too
             }
         });
 }

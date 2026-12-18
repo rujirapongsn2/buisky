@@ -46,8 +46,8 @@ jobs:
         working-directory: app
         run: |
           rustup toolchain install stable --profile minimal && rustup default stable
-          cargo test --release -p swooplet-brain -p swooplet-linux
-          cargo build --release -p swooplet-linux --examples
+          cargo test --release -p buisky-brain -p buisky-linux
+          cargo build --release -p buisky-linux --examples
       - uses: actions/cache/save@v4
         if: always()
         with:
@@ -63,9 +63,9 @@ jobs:
         run: |
           sudo apt-get install -yq --no-install-recommends xvfb xauth dbus-x11 xfwm4 at-spi2-core libatk-adaptor mousepad gnome-calculator libreoffice-calc libreoffice-gtk3 xclip xdotool x11-utils x11-xserver-utils libglib2.0-bin adwaita-icon-theme fonts-noto-core gsettings-desktop-schemas dconf-gsettings-backend
           sudo apt-get install -yq ./app/target/release/bundle/deb/*.deb
-          dpkg -L swooplet | head -40
+          dpkg -L buisky | head -40
           gh release download model-1 --repo "$GITHUB_REPOSITORY" --pattern "*.deb" --dir model && sudo apt-get install -yq ./model/*.deb && rm -r model
-          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" app/linux/test.sh "$PWD/out" /usr/bin/swooplet
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" app/linux/test.sh "$PWD/out" /usr/bin/buisky
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pictures, path: out, if-no-files-found: ignore }
@@ -73,5 +73,5 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           deb=$(ls app/target/release/bundle/deb/*.deb) && dpkg-deb -I "$deb" && sha256sum "$deb"
-          { echo "Swooplet for Linux (Debian, Ubuntu, Mint; 64-bit). Install: \`sudo apt install ./$(basename "$deb")\`"; echo; echo "Tried on a real desktop (X11) before this release:"; echo; cat out/report.md; } > notes.md
+          { echo "BuiSky for Linux (Debian, Ubuntu, Mint; 64-bit). Install: \`sudo apt install ./$(basename "$deb")\`"; echo; echo "Tried on a real desktop (X11) before this release:"; echo; cat out/report.md; } > notes.md
           gh release create "test-${{ github.run_number }}" "$deb" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Linux test ${{ github.run_number }}" --notes-file notes.md

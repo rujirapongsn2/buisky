@@ -1,7 +1,7 @@
 //! Tries the Linux part on the app in front: `try list`, `try click Save`, `try set "Search" hello`, `try type hello`, `try key ctrl+a`, `try open Calculator`, `try window left`, `try scroll down`, `try shot picture.jpg`
-use swooplet_brain::run::{Act, Spot};
-use swooplet_brain::words::{How, Platform, cell_keys, cell_wait, make_list_for, named};
-use swooplet_linux::Linux;
+use buisky_brain::run::{Act, Spot};
+use buisky_brain::words::{How, Platform, cell_keys, cell_wait, make_list_for, named};
+use buisky_linux::Linux;
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();

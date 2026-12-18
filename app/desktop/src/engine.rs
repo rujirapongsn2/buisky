@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use swooplet_brain::net::Model;
+use buisky_brain::net::Model;
 
 /// Start only with this much memory free, and stop before the computer runs out (in percent).
 const START: u32 = 30;
@@ -37,7 +37,7 @@ pub fn look(folder: &Path, beside: &Path, s: &Settings) -> [Result<PathBuf, Stri
     let server = || [beside.join("engine").join(exe), folder.join("engine").join(exe)].into_iter().find(|p| p.is_file()).ok_or("The engine is missing".to_string());
     [
         chosen(&s.engine).unwrap_or_else(server),
-        chosen(&s.model).unwrap_or_else(|| ggufs.iter().find(|p| !is_senses(p)).cloned().ok_or("The Swooplet model is not on this computer yet".into())),
+        chosen(&s.model).unwrap_or_else(|| ggufs.iter().find(|p| !is_senses(p)).cloned().ok_or("The BuiSky model is not on this computer yet".into())),
         chosen(&s.senses).unwrap_or_else(|| ggufs.iter().find(is_senses).cloned().ok_or("The part of the model that sees and hears is missing".into())),
     ]
 }
@@ -73,7 +73,7 @@ impl Engine {
         #[cfg(unix)]
         let mut c = {
             let mut c = Command::new("/bin/sh");
-            c.args(["-c", "exec 3<&0; \"$@\" </dev/null 3<&- & p=$!; (read _ <&3; kill $p; sleep 1; kill -9 $p) 2>/dev/null & k=$!; exec 3<&-; wait $p; kill $k", "swooplet-model"]).arg(&f.server);
+            c.args(["-c", "exec 3<&0; \"$@\" </dev/null 3<&- & p=$!; (read _ <&3; kill $p; sleep 1; kill -9 $p) 2>/dev/null & k=$!; exec 3<&-; wait $p; kill $k", "buisky-model"]).arg(&f.server);
             if let Some(d) = f.server.parent().filter(|_| cfg!(target_os = "linux")) {
                 c.env("LD_LIBRARY_PATH", d);
             }
@@ -133,7 +133,7 @@ mod tests {
     /// The model has to end with the app, also when the app crashes.
     #[test]
     fn model_ends_with_the_app() {
-        let d = std::env::temp_dir().join(format!("swooplet-engine-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("buisky-engine-{}", std::process::id()));
         fs::create_dir_all(&d).unwrap();
         let (server, note) = (d.join("server"), d.join("pid"));
         fs::write(&server, format!("#!/bin/sh\necho $$ > '{}'\ntrap '' TERM\nwhile :; do sleep 0.2; done\n", note.display())).unwrap();

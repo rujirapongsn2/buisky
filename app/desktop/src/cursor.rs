@@ -1,9 +1,9 @@
-//! The agent cursor: what Swooplet is about to do, shown where it will do it.
+//! The agent cursor: what BuiSky is about to do, shown where it will do it.
 //!
 //! The executor emits one event per action (see `Computer::act` / `draw` in
 //! host/mod.rs). The same JSON goes to every desktop overlay window (one per
 //! display, click-through) and to paired phones, which draw the marker over
-//! the streamed picture themselves — the frames exclude Swooplet's own
+//! the streamed picture themselves — the frames exclude BuiSky's own
 //! windows and the real pointer, so the marker must be client-side there.
 //!
 //! Coordinates are global logical points. Nothing here assumes a primary
@@ -15,8 +15,8 @@
 //! overlay simply never receives act events yet — guide/phone events work).
 
 use serde_json::{json, Value};
-use swooplet_brain::run::{Act, Rect, Spot};
-use swooplet_brain::words::How;
+use buisky_brain::run::{Act, Rect, Spot};
+use buisky_brain::words::How;
 
 /// One thing the agent cursor should show. Mirrors shared/cursor-core.js.
 #[derive(Clone, Debug)]
@@ -166,7 +166,7 @@ pub fn window_label(display_id: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use swooplet_brain::words::Row;
+    use buisky_brain::words::Row;
 
     fn at(x: f64, y: f64) -> impl Fn(&Spot) -> Option<((f64, f64), Option<Rect>)> {
         move |_| Some(((x, y), None))

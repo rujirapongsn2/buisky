@@ -1,9 +1,9 @@
-//! Linux: the work is done in the crate `swooplet-linux`; this connects it to the popup.
+//! Linux: the work is done in the crate `buisky-linux`; this connects it to the popup.
 use gtk::prelude::*;
-use swooplet_brain::ears::base64;
-use swooplet_brain::run::{Act, Rect, Spot};
-use swooplet_brain::words::{Platform, Screen};
-use swooplet_linux::Linux;
+use buisky_brain::ears::base64;
+use buisky_brain::run::{Act, Rect, Spot};
+use buisky_brain::words::{Platform, Screen};
+use buisky_linux::Linux;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 pub fn float(w: &WebviewWindow) {
@@ -50,7 +50,7 @@ impl Native {
         let (a, hidden) = (app.clone(), std::cell::RefCell::new(Vec::<String>::new()));
         // Wayland gives the keyboard back to the other app only when the popup is not there
         let aside = Box::new(move |away: bool| {
-            // every Swooplet window steps aside, so a picture of the screen never contains Swooplet itself
+            // every BuiSky window steps aside, so a picture of the screen never contains BuiSky itself
             let wins: Vec<_> = a.webview_windows().into_values().filter(|w| ["pill", "card", "settings", "draw"].contains(&w.label()) || w.label().starts_with("cursor-")).collect();
             if away {
                 let shown: Vec<_> = wins.iter().filter(|w| w.is_visible().unwrap_or(false)).collect();
@@ -87,7 +87,7 @@ impl Native {
     pub fn screen(&self) -> Option<Screen> {
         self.linux.screen()
     }
-    /// Where Swooplet's own windows are.
+    /// Where BuiSky's own windows are.
     fn own(&self) -> Vec<Rect> {
         ["pill", "card", "settings"].iter().filter_map(|n| self.app.get_webview_window(n)).filter(|w| w.is_visible().unwrap_or(false)).filter_map(|w| w.outer_position().ok().zip(w.outer_size().ok())).map(|(p, s)| Rect { x: p.x as f64, y: p.y as f64, w: s.width as f64, h: s.height as f64 }).collect()
     }
@@ -95,7 +95,7 @@ impl Native {
         self.linux.shot(part, w, h, &self.own())
     }
     /// What is behind a place on the screen, for the glass. On Wayland the picture comes through
-    /// the desktop's screenshot door (or the live stream, when it is running) with Swooplet stepped aside.
+    /// the desktop's screenshot door (or the live stream, when it is running) with BuiSky stepped aside.
     pub fn behind(&self, r: Rect) -> Option<String> {
         let p = self.linux.picture(Some([r.x, r.y, r.w, r.h]), &self.own()).ok()?;
         Some(format!("data:image/jpeg;base64,{}", base64(&p.jpeg().ok()?)))
@@ -121,7 +121,7 @@ impl Native {
         }
         self.linux.act(a)
     }
-    pub fn begin(&self, beside: bool, seen: Option<swooplet_linux::Seen>) {
+    pub fn begin(&self, beside: bool, seen: Option<buisky_linux::Seen>) {
         self.linux.begin(beside, seen);
     }
     pub fn end(&self) {
@@ -132,9 +132,9 @@ impl Native {
     }
 }
 pub fn choose_display(want: &str) {
-    swooplet_linux::choose_display(want);
+    buisky_linux::choose_display(want);
 }
 /// For the phone: a live picture of the chosen display, the same JPEG the Mac sends.
 pub fn glance(want: &str) -> Result<Vec<u8>, String> {
-    swooplet_linux::glance(want)
+    buisky_linux::glance(want)
 }

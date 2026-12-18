@@ -184,10 +184,10 @@ const AT_ONCE: &[&[&str]] = &[
     &["ما", "تعملش"], &["لا", "لا"], &["وقف"], &["وقفي"], &["وقفوا"], &["خلاص"], &["بس"], &["بلاش"], &["سيبه"], &["سيبها"], &["متعملش"],
 ];
 /// Words that may stand in front of an interruption
-const LEAD: &[&str] = &["hey", "swooplet", "ok", "okay", "oh", "um", "uh", "please", "so", "well", "just", "and", "but", "hmm", "yeah", "يا", "طيب", "طب", "ماشي", "يعني"];
+const LEAD: &[&str] = &["hey", "swooplet", "buisky", "ok", "okay", "oh", "um", "uh", "please", "so", "well", "just", "and", "but", "hmm", "yeah", "يا", "طيب", "طب", "ماشي", "يعني"];
 /// Words that may follow it without a meaning of their own
 const FILL: &[&str] = &[
-    "it", "that", "this", "now", "please", "there", "right", "everything", "all", "what", "youre", "you", "are", "doing", "just", "ok", "okay", "oh", "um", "uh", "swooplet", "typing", "writing", "clicking", "scrolling", "working", "searching", "reading", "looking", "drawing", "thanks", "and", "then", "lets", "can", "could", "already",
+    "it", "that", "this", "now", "please", "there", "right", "everything", "all", "what", "youre", "you", "are", "doing", "just", "ok", "okay", "oh", "um", "uh", "swooplet", "buisky", "typing", "writing", "clicking", "scrolling", "working", "searching", "reading", "looking", "drawing", "thanks", "and", "then", "lets", "can", "could", "already",
     "immediately", "here", "i", "said", "so", "but", "well", "sorry", "go", "problem", "worries", "way",
     "كده", "ده", "دي", "دلوقتي", "حالا", "لو", "سمحت", "اللي", "بتعمله", "بتعمل", "تعمل", "هتعمل", "خلاص",
 ];
@@ -305,6 +305,10 @@ fn cut(w: &[&str], n: &[String], going: bool, before: &str) -> Cut {
 }
 /// Does this only mean "stop what you are doing"?
 pub fn stops(said: &str) -> bool {
+    let th = said.trim().trim_matches(|c: char| !c.is_alphanumeric() && !('\u{0E00}'..='\u{0E7F}').contains(&c));
+    if ["หยุด", "พอ", "ยกเลิก"].iter().any(|s| th == *s || th.starts_with(s)) {
+        return true;
+    }
     let w: Vec<&str> = said.split_whitespace().collect();
     matches!(cut(&w, &w.iter().map(|w| norm(w)).collect::<Vec<_>>(), true, ""), Cut::Stop(_))
 }
@@ -742,7 +746,7 @@ mod tests {
     #[test]
     fn stops_at_once() {
         assert_eq!(say("open the calculator, then press five, then open notes no stop ||", false), ["3 open the calculator", "6 press five", "9 open notes", "10 hold", "11 STOP"], "done steps stay done; stop halts what is left");
-        for s in ["stop", "Cancel that.", "Never mind.", "Wait, no.", "Hold on.", "no", "no weight", "stop doing that right now", "okay stop", "Swooplet, stop it please"] {
+        for s in ["stop", "Cancel that.", "Never mind.", "Wait, no.", "Hold on.", "no", "no weight", "stop doing that right now", "okay stop", "BuiSky, stop it please"] {
             let d = say(&format!("{s} ||"), true);
             assert!(d.last().is_some_and(|d| d.ends_with("STOP")) && stops(s), "{s}: {d:?}");
         }

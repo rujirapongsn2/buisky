@@ -3,7 +3,7 @@
 //! Jev (TypeSafe's hosted "System One" model) takes a piece of state plus
 //! typed questions — Choice (pick one label), Noul (yes/no), Score (place on
 //! an ordered scale) — and returns probabilities and a confidence, never
-//! prose. This module is the same shape over what Swooplet already has:
+//! prose. This module is the same shape over what BuiSky already has:
 //!
 //! - [`LocalDecider`]: the 2B model already running in llama-server. One
 //!   generated token per question; the label probabilities are read straight
@@ -470,6 +470,42 @@ impl JevDecider {
             model: "jev-latest".into(),
         }
     }
+    pub fn configured(enabled: bool, base: &str, model: &str, key: &str) -> Self {
+        let base = if base.trim().is_empty() { "https://api.typesafe.ai" } else { base.trim() };
+        let model = if model.trim().is_empty() { "jev-latest" } else { model.trim() };
+        JevDecider {
+            enabled,
+            key: key.trim().into(),
+            base: base.trim_end_matches('/').into(),
+            model: model.into(),
+        }
+    }
+    pub fn endpoint(&self) -> String {
+        let b = self.base.trim().trim_end_matches('/');
+        if b.ends_with("/v1/systemone") {
+            b.to_string()
+        } else {
+            format!("{b}/v1/systemone")
+        }
+    }
+    /// Tests the configured Jev /v1/systemone endpoint and returns (latency_secs, summary).
+    pub fn test(&self) -> Result<(f64, String), String> {
+        let base = crate::asr::validate_endpoint_url(&self.base)?;
+        let mut probe = self.clone();
+        probe.enabled = true;
+        probe.base = base;
+        let t = std::time::Instant::now();
+        let q = vec![(
+            "check".to_string(),
+            Question::Noul {
+                instructions: "Is clicking a Save button destructive?".into(),
+            },
+        )];
+        let answers = probe.ask("button: Save", &q, &Stopper::default())?;
+        let elapsed = t.elapsed().as_secs_f64();
+        let choice = answers.first().map(|(_, a)| a.choice.as_str()).unwrap_or("ok");
+        Ok((elapsed, format!("{} ({})", probe.model, choice)))
+    }
     fn body(&self, state: &str, questions: &[(String, Question)]) -> Value {
         let mut qs = serde_json::Map::new();
         for (name, q) in questions {
@@ -536,9 +572,14 @@ impl Decider for JevDecider {
         questions: &[(String, Question)],
         _stop: &Stopper,
     ) -> Result<Vec<(String, Answer)>, String> {
-        if !self.enabled || self.key.is_empty() {
-            return Err("Jev is off: it needs the person's own key and their say-so".into());
+        if !self.enabled {
+            return Err("Jev is off: enable it in Settings first".into());
         }
+        let is_local_http = self.base.trim().starts_with("http://");
+        if self.key.is_empty() && !is_local_http {
+            return Err("Jev needs an API key for https:// endpoints".into());
+        }
+        crate::asr::validate_endpoint_url(&self.base)?;
         for (_, q) in questions {
             q.check()?;
         }
@@ -548,24 +589,61 @@ impl Decider for JevDecider {
             .http_status_as_error(false)
             .build()
             .into();
-        let mut r = agent
-            .post(format!("{}/v1/systemone", self.base.trim_end_matches('/')))
-            .header("Content-Type", "application/json")
-            .header("Authorization", format!("Bearer {}", self.key))
+        let mut req = agent
+            .post(self.endpoint())
+            .header("Content-Type", "application/json");
+        if !self.key.is_empty() {
+            req = req.header("Authorization", format!("Bearer {}", self.key));
+        }
+        let mut r = req
             .send(self.body(state, questions).to_string())
-            .map_err(|e| format!("Jev is not reachable ({e})"))?;
+            .map_err(|e| format!("Cannot reach Jev URL ({e})"))?;
         let status = r.status().as_u16();
         let text = r.body_mut().read_to_string().map_err(|e| e.to_string())?;
         if status != 200 {
-            return Err(format!(
-                "Jev answered {status}: {}",
-                text.chars().take(160).collect::<String>()
-            ));
+            let label = match status {
+                401 | 403 => "Invalid Jev API key",
+                404 => "Jev /v1/systemone endpoint not found",
+                429 => "Jev rate limit exceeded",
+                _ => "Jev server error",
+            };
+            let detail: String = text.chars().take(160).collect();
+            return Err(if detail.trim().is_empty() {
+                format!("{status} {label}")
+            } else {
+                format!("{status} {label}: {}", detail.trim())
+            });
         }
         self.parse(
             &serde_json::from_str(&text).map_err(|e| e.to_string())?,
             questions,
         )
+    }
+}
+
+/// Either the local 2B decider or a configured Jev /v1/systemone decider.
+#[derive(Clone)]
+pub enum AnyDecider {
+    Local(LocalDecider),
+    Jev(JevDecider),
+}
+impl AnyDecider {
+    pub fn is_jev(&self) -> bool {
+        matches!(self, AnyDecider::Jev(_))
+    }
+}
+impl Decider for AnyDecider {
+    fn name(&self) -> &str {
+        match self {
+            AnyDecider::Local(l) => l.name(),
+            AnyDecider::Jev(j) => j.name(),
+        }
+    }
+    fn ask(&self, state: &str, questions: &[(String, Question)], stop: &Stopper) -> Result<Vec<(String, Answer)>, String> {
+        match self {
+            AnyDecider::Local(l) => l.ask(state, questions, stop),
+            AnyDecider::Jev(j) => j.ask(state, questions, stop),
+        }
     }
 }
 
@@ -640,9 +718,9 @@ pub fn safety_keyword(label: &str) -> Safety {
 /// (paraphrases the word lists miss: "move the money to Ahmed", "shred these
 /// files") but never the other way. A decider error while judging is Ask:
 /// the judge was switched on because the person wanted the extra care.
-pub fn safety(d: &dyn Decider, label: &str, context: &str, stop: &Stopper) -> Safety {
+pub fn safety_checked(d: &dyn Decider, label: &str, context: &str, stop: &Stopper) -> Result<Safety, String> {
     if safety_keyword(label) == Safety::Ask {
-        return Safety::Ask;
+        return Ok(Safety::Ask);
     }
     let state = format!("Control label: {label}\nContext: {context}");
     let criteria = vec![
@@ -650,25 +728,25 @@ pub fn safety(d: &dyn Decider, label: &str, context: &str, stop: &Stopper) -> Sa
         ("risky".into(), "deletes sends publishes pays buys transfers money shares grant access password account irreversible shred wipe remove".into()),
         ("ends".into(), "closes quits logs out restarts shutdown".into()),
     ];
-    match classify(
+    let a = classify(
         d,
         &state,
         "What happens if this control is used?",
         criteria,
         stop,
-    ) {
-        // Escalate only on positive evidence: a uniform shrug (no overlap,
-        // or a model spreading mass evenly) is not a smell of risk.
-        Ok(a)
-            if a.coverage == 0.0
-                || a.prob("risky") + a.prob("ends") < ESCALATE_AT
-                || a.prob("risky") + a.prob("ends") <= a.prob("safe") =>
-        {
-            Safety::Allow
-        }
-        Ok(_) => Safety::Ask,
-        Err(_) => Safety::Ask,
+    )?;
+    if a.coverage == 0.0
+        || a.prob("risky") + a.prob("ends") < ESCALATE_AT
+        || a.prob("risky") + a.prob("ends") <= a.prob("safe")
+    {
+        Ok(Safety::Allow)
+    } else {
+        Ok(Safety::Ask)
     }
+}
+
+pub fn safety(d: &dyn Decider, label: &str, context: &str, stop: &Stopper) -> Safety {
+    safety_checked(d, label, context, stop).unwrap_or(Safety::Ask)
 }
 
 /// Yes/no from the person. Explicit words (English and Arabic, `words::yes`/
@@ -1382,5 +1460,17 @@ mod tests {
         assert!(any && ranked[0].0 == 0, "{ranked:?}");
         let (_, any) = rank(&KeywordDecider, "quantum chromodynamics", &cands, &stop).unwrap();
         assert!(!any);
+    }
+
+    #[test]
+    fn jev_configured_endpoint_and_mind_decider() {
+        let j1 = JevDecider::configured(true, "https://api.typesafe.ai/", "jev-latest", "k");
+        assert_eq!(j1.endpoint(), "https://api.typesafe.ai/v1/systemone");
+        let j2 = JevDecider::configured(true, "http://192.168.1.20:8080/v1/systemone", "jev-local", "");
+        assert_eq!(j2.endpoint(), "http://192.168.1.20:8080/v1/systemone");
+        let p_off = crate::mind::Provider::new("https://openrouter.ai/api/v1", "k", "m");
+        assert!(crate::mind::Mind::Provider(p_off).decider().is_none());
+        let p_on = crate::mind::Provider::new("https://openrouter.ai/api/v1", "k", "m").with_jev(Some(j1));
+        assert!(crate::mind::Mind::Provider(p_on).decider().is_some_and(|d| d.is_jev()));
     }
 }

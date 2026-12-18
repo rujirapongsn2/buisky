@@ -114,7 +114,7 @@
       if (location.hash === "#update") {
         update({ offers: [
           { kind: "model", title: "The model abcdef1", size_text: "1.3 GB", notes: "- Hears Arabic names better\n- Faster on small laptops" },
-          { kind: "app", title: "Swooplet 0.2.0", size_text: "84 MB", notes: "- Updates itself from now on" }] });
+          { kind: "app", title: "BuiSky 0.2.0", size_text: "84 MB", notes: "- Updates itself from now on" }] });
         return;
       }
       if (location.hash === "#web") {
