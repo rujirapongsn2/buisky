@@ -14,20 +14,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dmg-asset
+          ref: dmg-asset-c3
           path: asset
           persist-credentials: false
       - name: Check the DMG
         run: |
-          echo "9374af00a7c329f71f236a71305be83b1cad67b063d1639246906003bf2d9070  asset/BuiSky-Mac.dmg" | sha256sum -c
+          echo "f330d9d4ccb329b55104c2e41d1b5664a6dc008c4b80962e18985fc0ea9ed0b2  asset/BuiSky-Mac-C3.dmg" | sha256sum -c
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.1.0 asset/BuiSky-Mac.dmg \
+          gh release create v0.1.1 asset/BuiSky-Mac-C3.dmg \
             --repo "$GITHUB_REPOSITORY" \
-            --target a4b8da432677903c03b5a54b0a7623a26f44fcb1 \
-            --title "BuiSky v0.1.0" \
+            --target 976817c94dc7b73c383816ba84bfaad7ce40ee12 \
+            --title "BuiSky v0.1.1" \
             --notes-file asset/release-notes.md \
             --latest
-          gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
+          gh release view v0.1.1 --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
